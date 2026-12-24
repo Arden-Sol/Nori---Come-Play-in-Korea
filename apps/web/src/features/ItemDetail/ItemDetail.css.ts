@@ -51,6 +51,8 @@ export const infoRow = style({
   '@media': {
     [media.tablet]: {
       gridTemplateColumns: '120px minmax(0, 1fr)',
+      // 누르는 곳을 넓힌 링크가 있어도 항목 이름과 글의 높이를 맞춘다.
+      alignItems: 'baseline',
       gap: theme.space[16],
     },
   },
@@ -58,7 +60,16 @@ export const infoRow = style({
 
 export const infoLabel = style({ fontWeight: 600 });
 
-export const website = style({
+// 자리가 있으면 지도 링크를 주소 옆에, 없으면 아래에 둔다.
+export const address = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  columnGap: theme.space[16],
+  overflowWrap: 'anywhere',
+});
+
+export const externalLink = style({
   display: 'inline-flex',
   alignItems: 'center',
   minHeight: theme.size.touch,

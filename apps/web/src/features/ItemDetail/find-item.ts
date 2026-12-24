@@ -10,6 +10,8 @@ const ItemDetailQuery = graphql(`
       name
       nameKo
       address
+      latitude
+      longitude
       region
       category
       imageUrl

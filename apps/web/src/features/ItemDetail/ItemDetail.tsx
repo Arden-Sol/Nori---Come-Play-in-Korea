@@ -5,6 +5,7 @@ import { ItemName } from '@/components/ItemName';
 import { ItemPhoto } from '@/components/ItemPhoto';
 import { PhotoCredit } from '@/components/PhotoCredit';
 import { formatPeriod } from '@/lib/format-period';
+import { naverMapUrl } from '@/lib/naver-map';
 import {
   pageLayout,
   pageTitle,
@@ -72,6 +73,7 @@ async function ItemContent({ params }: { params: Params }) {
 
       <VisitInfo
         address={item.address}
+        mapUrl={naverMapUrl(item)}
         entries={item.visitInfo}
         homepageUrl={item.homepageUrl}
       />
