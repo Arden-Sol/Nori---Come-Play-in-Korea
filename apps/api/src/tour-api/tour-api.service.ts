@@ -45,24 +45,26 @@ const envelopeSchema = z.union([
 export class TourApiService {
   // modifiedDate를 넣으면 그날 하루에 바뀐 장소만 받는다.
   // isHidden을 넣지 않으면 숨김 처리된 장소도 함께 받는다.
-  listPlaces({
+  async listPlaces({
     modifiedDate,
     isHidden,
     ...page
   }: Page & { modifiedDate?: string; isHidden?: boolean }) {
-    return this.call('areaBasedSyncList2', placeSchema, {
+    const response = await this.call('areaBasedSyncList2', placeSchema, {
       ...page,
       modifiedtime: modifiedDate?.replaceAll('-', ''),
       showflag: isHidden === undefined ? undefined : isHidden ? 0 : 1,
     });
+    return separateWithoutId(response);
   }
 
   // startDate에 진행 중이거나 그 뒤에 시작하는 축제를 받는다.
-  listFestivals({ startDate, ...page }: Page & { startDate: string }) {
-    return this.call('searchFestival2', festivalSchema, {
+  async listFestivals({ startDate, ...page }: Page & { startDate: string }) {
+    const response = await this.call('searchFestival2', festivalSchema, {
       ...page,
       eventStartDate: startDate.replaceAll('-', ''),
     });
+    return separateWithoutId(response);
   }
 
   async getCommon(contentId: number) {
@@ -176,6 +178,23 @@ export class TourApiService {
       throw new TourApiError(operation, '연결하지 못했습니다.', error);
     }
   }
+}
+
+// 번호가 없으면 장소를 구분할 수 없으므로 이름만 따로 돌려준다.
+function separateWithoutId<T extends { id: number | null; name: string }>({
+  items,
+  totalCount,
+}: {
+  items: T[];
+  totalCount: number;
+}) {
+  return {
+    items: items.filter((item): item is T & { id: number } => item.id !== null),
+    namesWithoutId: items
+      .filter(({ id }) => id === null)
+      .map(({ name }) => name),
+    totalCount,
+  };
 }
 
 function parseJson(text: string): unknown {

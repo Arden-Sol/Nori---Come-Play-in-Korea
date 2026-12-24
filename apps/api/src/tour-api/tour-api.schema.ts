@@ -46,7 +46,10 @@ const dateTime = z.coerce
       ),
   );
 
-const contentId = z.coerce.number().int().positive();
+// 번호가 비어 있는 장소도 있다. 부르는 쪽에서 건너뛸 수 있게 null로 둔다.
+const contentId = optionalText
+  .transform((value) => (value === null ? null : Number(value)))
+  .pipe(z.number().int().positive().nullable());
 
 const placeItemSchema = z.object({
   contentid: contentId,
@@ -149,8 +152,9 @@ export const imageSchema = z
     copyright: item.cpyrhtDivCd,
   }));
 
-export type TourPlace = z.output<typeof placeSchema>;
-export type TourFestival = z.output<typeof festivalSchema>;
+type WithId<T> = Omit<T, 'id'> & { id: number };
+export type TourPlace = WithId<z.output<typeof placeSchema>>;
+export type TourFestival = WithId<z.output<typeof festivalSchema>>;
 
 // 결과가 없으면 items가 목록이 아니라 빈 글자로 온다.
 export const bodySchema = z.object({

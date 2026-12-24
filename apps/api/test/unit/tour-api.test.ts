@@ -64,6 +64,7 @@ describe('TourAPI', () => {
 
       expect(await service.listPlaces(PAGE)).toEqual({
         totalCount: 52145,
+        namesWithoutId: [],
         items: [
           {
             id: 126508,
@@ -109,6 +110,13 @@ describe('TourAPI', () => {
         imageUrl: null,
         isHidden: true,
       });
+    });
+
+    test('번호가 비어 있는 장소는 이름만 따로 돌려준다', async () => {
+      reply(success([{ ...place, contentid: '', title: '번호 없음' }, place]));
+      const { items, namesWithoutId } = await service.listPlaces(PAGE);
+      expect(items.map(({ id }) => id)).toEqual([126508]);
+      expect(namesWithoutId).toEqual(['번호 없음']);
     });
 
     test('축제의 장소 정보와 기간을 함께 받는다', async () => {
@@ -218,6 +226,7 @@ describe('TourAPI', () => {
       reply(success([]));
       expect(await service.listPlaces(PAGE)).toEqual({
         items: [],
+        namesWithoutId: [],
         totalCount: 0,
       });
     });

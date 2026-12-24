@@ -37,6 +37,7 @@
     "dev": "tsc-watch -p tsconfig.build.json --onSuccess \"node --env-file=./env/.env.development dist/main.js\"",
     "build": "tsc -p tsconfig.build.json && node --input-type=module -e \"import fs from 'node:fs'; fs.mkdirSync('dist/prisma',{recursive:true}); fs.copyFileSync('src/prisma/contract.json','dist/prisma/contract.json')\"",
     "start": "node --env-file=./env/.env.development dist/main.js",
+    "sync:places": "pnpm run build && node --env-file=./env/.env.development dist/scripts/sync-places.js",
     "prisma:emit": "dotenv -e ./env/.env.development -- prisma contract emit",
     "prisma:plan": "dotenv -e ./env/.env.development -- prisma migration plan",
     "prisma:migrate": "dotenv -e ./env/.env.development -- prisma db migrate --advance-ref db",
