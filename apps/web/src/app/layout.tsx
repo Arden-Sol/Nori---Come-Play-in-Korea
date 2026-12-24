@@ -3,6 +3,7 @@ import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@/styles/global.css';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
+import { LoginProvider } from '@/providers/LoginProvider';
 
 export const metadata: Metadata = {
   title: { default: 'Nori', template: '%s | Nori' },
@@ -14,9 +15,11 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en">
       <body>
-        <Header />
-        <main>{children}</main>
-        <Footer />
+        <LoginProvider>
+          <Header />
+          <main>{children}</main>
+          <Footer />
+        </LoginProvider>
       </body>
     </html>
   );

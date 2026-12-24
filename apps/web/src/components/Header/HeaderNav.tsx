@@ -17,7 +17,7 @@ export function HeaderNav() {
 // pathname을 아직 모르면 고른 표시 없이 링크만 보여준다.
 export function NavLinks({ pathname }: { pathname?: string }) {
   return (
-    <nav aria-label="Main">
+    <nav aria-label="Main" className={styles.nav}>
       <ul className={styles.links}>
         {LINKS.map(({ href, label }) => (
           <li key={href}>

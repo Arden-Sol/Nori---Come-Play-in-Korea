@@ -10,7 +10,6 @@ export const inner = style({
   display: 'flex',
   flexWrap: 'wrap',
   alignItems: 'center',
-  justifyContent: 'space-between',
   paddingBlock: theme.space[8],
 });
 
@@ -25,10 +24,18 @@ export const logo = style({
   textDecoration: 'none',
 });
 
+// 휴대폰에서는 로고와 로그인 아래의 둘째 줄에 둔다.
+export const nav = style({
+  width: '100%',
+  // 첫 링크의 글자를 내용의 왼쪽 끝에 맞춘다.
+  marginLeft: `calc(-1 * ${theme.space[8]})`,
+  '@media': {
+    [media.tablet]: { width: 'auto', marginLeft: theme.space[24] },
+  },
+});
+
 export const links = style({
   display: 'flex',
-  // 마지막 링크의 글자를 내용의 오른쪽 끝에 맞춘다.
-  marginRight: `calc(-1 * ${theme.space[8]})`,
   '@media': { [media.tablet]: { gap: theme.space[16] } },
 });
 
