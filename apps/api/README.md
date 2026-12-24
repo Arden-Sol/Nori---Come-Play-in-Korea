@@ -39,3 +39,16 @@ export class UsersModule {}
 ```
 
 전역 prefix가 `api`이므로 `@Controller('users')`의 `@Get()`은 `GET /api/users`다.
+
+## 에러
+
+기능 코드에서는 `#errors`의 `AppError`를 던진다. 코드의 뜻은 [아키텍처의 API 에러](../../docs/architecture.md#api-에러)를 따른다.
+
+```ts
+throw new AppError('NOT_FOUND');
+throw new AppError('BAD_USER_INPUT', { details: { rating: ['이유'] } });
+```
+
+- `message`와 `details`는 응답에 그대로 담기므로 내부 정보를 넣지 않는다.
+- 그 밖의 에러는 `INTERNAL_SERVER_ERROR`로 바뀌고, 자세한 내용은 서버 로그에만 남는다.
+- 전역 검증 파이프는 GraphQL의 `@Args()`를 검증하지 않는다. `@Args()`에 스키마를 넘길 수 없기 때문이다. GraphQL 입력은 쓰는 곳에서 따로 검증한다.

@@ -1,20 +1,20 @@
 # 데이터 수집과 번역 작업
 
-> 상태: 대기
+> 상태: 진행 중
 >
 > 설계: [데이터 수집과 번역 설계](../../designs/mvp-1/01-data-sync.md)
 
 ## 시작 전 확인
 
-- [ ] 예전 프로젝트의 `groundwork` 컨테이너가 꺼져 있고, 이 저장소의 `docker compose up -d postgres`로 DB를 실행했다. 두 DB는 포트와 이름이 같아서 함께 켤 수 없다.
-- [ ] `.env.test`의 `DATABASE_URL`이 개발용과 다른 DB(`nori_test`)를 가리킨다. DB는 2번 작업에서 만든다.
-- [ ] `GEMINI_API_KEY`를 `.env.development`에 넣었다. 7번 작업부터 필요하다.
+- [x] 예전 프로젝트의 `groundwork` 컨테이너가 꺼져 있고, 이 저장소의 `docker compose up -d postgres`로 DB를 실행했다. 두 DB는 포트와 이름이 같아서 함께 켤 수 없다.
+- [x] `.env.test`의 `DATABASE_URL`이 개발용과 다른 DB(`nori_test`)를 가리킨다. DB는 2번 작업에서 만든다.
+- [x] `GEMINI_API_KEY`를 `.env.development`에 넣었다. 7번 작업부터 필요하다.
 
 ## 작업
 
 ### 준비
 
-- [ ] 1. 전역 예외 필터를 [아키텍처의 API 에러](../../architecture.md#api-에러) 형식으로 바꾼다.
+- [x] 1. 전역 예외 필터를 [아키텍처의 API 에러](../../architecture.md#api-에러) 형식으로 바꾼다.
   - 확인: GraphQL 요청에서 에러가 나면 `extensions.code`가 담긴 응답을 받는다. `pnpm lint`가 오류 없이 끝난다.
 - [ ] 2. `Place`, `PlaceTranslation`, `PlaceImage`, `SyncRun` 테이블을 [DB 설계](../../database.md)대로 만든다. (AC2, AC4, AC16)
   - 확인: 같은 콘텐츠 ID의 장소나 같은 장소·언어의 번역을 두 번 저장하면 DB가 막는다.

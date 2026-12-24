@@ -23,6 +23,10 @@
       "types": "./src/common/constants/index.ts",
       "default": "./dist/common/constants/index.js"
     },
+    "#errors": {
+      "types": "./src/common/errors/index.ts",
+      "default": "./dist/common/errors/index.js"
+    },
     "#filters": {
       "types": "./src/common/filters/index.ts",
       "default": "./dist/common/filters/index.js"

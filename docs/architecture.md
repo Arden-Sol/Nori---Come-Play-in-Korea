@@ -98,7 +98,7 @@ GraphQL 표준 `errors`에 `extensions.code`를 붙여 전달한다.
 
 - 웹은 `message`가 아니라 `code`를 보고 영어 안내 문구를 보여준다.
 - `INTERNAL_SERVER_ERROR`의 자세한 내용은 서버 로그에만 남기고 응답에 담지 않는다.
-- 현재 전역 예외 필터는 REST 응답만 처리하므로 1차 MVP 구현을 시작할 때 이 형식으로 바꾼다.
+- 없는 항목을 요청하는 것처럼 GraphQL 요청문 자체가 잘못된 에러도 `BAD_USER_INPUT`으로 전달한다.
 
 ## 로그인
 

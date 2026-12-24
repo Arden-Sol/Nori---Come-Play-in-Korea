@@ -1,9 +1,9 @@
 import {
-  BadRequestException,
   type INestApplication,
   StandardSchemaValidationPipe,
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { AppError, ERROR_CODE } from '#errors';
 import { AllExceptionsFilter } from '#filters';
 import { ERROR_MESSAGE } from '#constants';
 import { corsOptions } from '#config';
@@ -40,7 +40,7 @@ function applyMiddleware(app: INestApplication) {
   app.useGlobalPipes(
     new StandardSchemaValidationPipe({
       exceptionFactory: (issues) =>
-        new BadRequestException({
+        new AppError(ERROR_CODE.BAD_USER_INPUT, {
           message: ERROR_MESSAGE.VALIDATION_FAILED,
           details: toValidationDetails(issues),
         }),
@@ -56,12 +56,16 @@ function applyErrorHandling(app: INestApplication) {
   app.useGlobalFilters(new AllExceptionsFilter());
 }
 
-export async function createApp(): Promise<INestApplication> {
-  const app = await NestFactory.create(AppModule, { cors: corsOptions });
-
+export function configureApp(app: INestApplication) {
   applyMiddleware(app);
   applyRoutes(app);
   applyErrorHandling(app);
+}
+
+export async function createApp(): Promise<INestApplication> {
+  const app = await NestFactory.create(AppModule, { cors: corsOptions });
+
+  configureApp(app);
 
   return app;
 }

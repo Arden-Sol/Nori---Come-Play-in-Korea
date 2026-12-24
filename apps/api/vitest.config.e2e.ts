@@ -1,9 +1,8 @@
 import { defineConfig } from 'vitest/config';
-
-process.loadEnvFile('./env/.env.test');
+import { srcAlias } from './vitest.config.js';
 
 export default defineConfig({
-  resolve: { tsconfigPaths: true },
+  resolve: { alias: srcAlias },
   test: {
     globals: true,
     root: './',
