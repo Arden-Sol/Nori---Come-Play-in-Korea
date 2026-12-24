@@ -2,7 +2,8 @@ import { ArgsType, Field, registerEnumType } from '@nestjs/graphql';
 import { z } from 'zod';
 import { FestivalStatus } from './festival-status.js';
 import { categoryLabel, regionLabel } from './item-labels.js';
-import { PageArgs, pageArgsSchema, parseArgs } from './page-args.js';
+import { parseArgs } from '../common/parse-args.js';
+import { PageArgs, pageArgsSchema } from './page-args.js';
 
 const MAX_SEARCH_LENGTH = 100;
 

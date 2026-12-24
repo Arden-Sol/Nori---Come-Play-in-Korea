@@ -7,6 +7,8 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1),
   DATABASE_URL: z.string().min(1),
   CORS_ORIGINS: z.string().optional().default(''),
+  // 로그인할 때만 필요하므로 없어도 서버는 켜진다.
+  GOOGLE_CLIENT_ID: z.string().optional().default(''),
   // 데이터를 받을 때만 필요하므로 없어도 서버는 켜진다.
   TOUR_API_KEY: z.string().optional().default(''),
   GEMINI_API_KEY: z.string().optional().default(''),
@@ -23,6 +25,7 @@ const parseEnvironment = () => {
       PORT: process.env.PORT,
       DATABASE_URL: process.env.DATABASE_URL,
       CORS_ORIGINS: process.env.CORS_ORIGINS,
+      GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
       TOUR_API_KEY: process.env.TOUR_API_KEY,
       GEMINI_API_KEY: process.env.GEMINI_API_KEY,
       GEMINI_MODEL: process.env.GEMINI_MODEL,

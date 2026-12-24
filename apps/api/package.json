@@ -68,6 +68,7 @@
     "@prisma/orm-postgres": "8.0.0-rc.24",
     "@prisma/orm-target-postgres": "8.0.0-rc.24",
     "@prisma/orm-toolchain": "8.0.0-rc.24",
+    "google-auth-library": "^11.4.1",
     "graphql": "^17.1.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
