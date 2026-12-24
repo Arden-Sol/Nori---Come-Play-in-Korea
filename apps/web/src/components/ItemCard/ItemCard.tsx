@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ItemName } from '@/components/ItemName';
 import { ItemPhoto } from '@/components/ItemPhoto';
+import { RatingSummary } from '@/components/RatingSummary';
 import { graphql } from '@/gql';
 import type { ItemCardFragment } from '@/gql/graphql';
 import { formatPeriod } from '@/lib/format-period';
@@ -19,6 +20,8 @@ export const ItemCardFields = graphql(`
     endDate
     status
     category
+    averageRating
+    commentCount
   }
 `);
 
@@ -43,6 +46,14 @@ export function ItemCard({ item }: { item: ItemCardFragment }) {
         {item.startDate && item.endDate && (
           <p className={subText}>
             {formatPeriod(item.startDate, item.endDate)}
+          </p>
+        )}
+        {item.averageRating !== null && (
+          <p className={subText}>
+            <RatingSummary
+              averageRating={item.averageRating}
+              commentCount={item.commentCount}
+            />
           </p>
         )}
       </div>

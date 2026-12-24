@@ -14,7 +14,7 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
-    "\n  fragment ItemCard on Item {\n    id\n    type\n    name\n    nameKo\n    region\n    imageUrl\n    startDate\n    endDate\n    status\n    category\n  }\n": typeof types.ItemCardFragmentDoc,
+    "\n  fragment ItemCard on Item {\n    id\n    type\n    name\n    nameKo\n    region\n    imageUrl\n    startDate\n    endDate\n    status\n    category\n    averageRating\n    commentCount\n  }\n": typeof types.ItemCardFragmentDoc,
     "\n  query FilterOptions {\n    itemFilters {\n      regions {\n        value: code\n        label: name\n      }\n      categories {\n        value: code\n        label: name\n      }\n    }\n  }\n": typeof types.FilterOptionsDocument,
     "\n  query Attractions(\n    $page: Int!\n    $search: String\n    $region: String\n    $category: String\n    $sort: AttractionSort\n  ) {\n    attractions(\n      page: $page\n      search: $search\n      region: $region\n      category: $category\n      sort: $sort\n    ) {\n      items {\n        ...ItemCard\n      }\n      totalPages\n      totalCount\n    }\n  }\n": typeof types.AttractionsDocument,
     "\n  query Festivals(\n    $page: Int!\n    $search: String\n    $region: String\n    $status: FestivalStatus\n    $from: String\n    $to: String\n    $sort: FestivalSort\n  ) {\n    festivals(\n      page: $page\n      search: $search\n      region: $region\n      status: $status\n      from: $from\n      to: $to\n      sort: $sort\n    ) {\n      items {\n        ...ItemCard\n      }\n      totalPages\n      totalCount\n    }\n  }\n": typeof types.FestivalsDocument,
@@ -33,7 +33,7 @@ type Documents = {
     "\n  mutation Logout {\n    logout\n  }\n": typeof types.LogoutDocument,
 };
 const documents: Documents = {
-    "\n  fragment ItemCard on Item {\n    id\n    type\n    name\n    nameKo\n    region\n    imageUrl\n    startDate\n    endDate\n    status\n    category\n  }\n": types.ItemCardFragmentDoc,
+    "\n  fragment ItemCard on Item {\n    id\n    type\n    name\n    nameKo\n    region\n    imageUrl\n    startDate\n    endDate\n    status\n    category\n    averageRating\n    commentCount\n  }\n": types.ItemCardFragmentDoc,
     "\n  query FilterOptions {\n    itemFilters {\n      regions {\n        value: code\n        label: name\n      }\n      categories {\n        value: code\n        label: name\n      }\n    }\n  }\n": types.FilterOptionsDocument,
     "\n  query Attractions(\n    $page: Int!\n    $search: String\n    $region: String\n    $category: String\n    $sort: AttractionSort\n  ) {\n    attractions(\n      page: $page\n      search: $search\n      region: $region\n      category: $category\n      sort: $sort\n    ) {\n      items {\n        ...ItemCard\n      }\n      totalPages\n      totalCount\n    }\n  }\n": types.AttractionsDocument,
     "\n  query Festivals(\n    $page: Int!\n    $search: String\n    $region: String\n    $status: FestivalStatus\n    $from: String\n    $to: String\n    $sort: FestivalSort\n  ) {\n    festivals(\n      page: $page\n      search: $search\n      region: $region\n      status: $status\n      from: $from\n      to: $to\n      sort: $sort\n    ) {\n      items {\n        ...ItemCard\n      }\n      totalPages\n      totalCount\n    }\n  }\n": types.FestivalsDocument,
@@ -69,7 +69,7 @@ export function graphql(source: string): unknown;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment ItemCard on Item {\n    id\n    type\n    name\n    nameKo\n    region\n    imageUrl\n    startDate\n    endDate\n    status\n    category\n  }\n"): (typeof documents)["\n  fragment ItemCard on Item {\n    id\n    type\n    name\n    nameKo\n    region\n    imageUrl\n    startDate\n    endDate\n    status\n    category\n  }\n"];
+export function graphql(source: "\n  fragment ItemCard on Item {\n    id\n    type\n    name\n    nameKo\n    region\n    imageUrl\n    startDate\n    endDate\n    status\n    category\n    averageRating\n    commentCount\n  }\n"): (typeof documents)["\n  fragment ItemCard on Item {\n    id\n    type\n    name\n    nameKo\n    region\n    imageUrl\n    startDate\n    endDate\n    status\n    category\n    averageRating\n    commentCount\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
