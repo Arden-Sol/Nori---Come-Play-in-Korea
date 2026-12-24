@@ -115,7 +115,7 @@ TourAPI의 수정일은 사진이나 좌표만 바뀌어도 달라진다. 수정
 | `startedAt`                                    | 시각          | 불가  | 시작한 때                                                                                 |
 | `finishedAt`                                   | 시각          | 가능  | 끝난 때                                                                                   |
 | `savedCount`, `translatedCount`, `failedCount` | 정수          | 불가  | 저장, 번역, 실패 건수. 기본은 0                                                           |
-| `errorMessage`                                 | 글자          | 가능  | 실패한 이유. 키나 개인정보는 넣지 않는다.                                                 |
+| `errorMessage`                                 | 글자          | 가능  | 실패하거나 다 끝내지 못한 이유. 키나 개인정보는 넣지 않는다.                              |
 
 두 번 동시에 실행하는 것은 `RUNNING` 값이 아니라 DB의 잠금으로 막는다. 서버가 갑자기 꺼지면 `RUNNING`이 그대로 남지만, 잠금은 저절로 풀린다.
 
