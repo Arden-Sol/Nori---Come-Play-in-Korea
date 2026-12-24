@@ -1,0 +1,88 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { db } from '#prisma/db.js';
+import { AppError } from '#errors';
+import { FestivalStatus } from '../places/festival-status.js';
+import { ItemsService } from '../places/items.service.js';
+import { koreanDate } from '../sync/korean-date.js';
+import type { CreateCommentArgs, UpdateCommentArgs } from './comment-args.js';
+import type { Comment } from './comment.model.js';
+
+@Injectable()
+export class CommentsService {
+  constructor(
+    @Inject(ItemsService) private readonly itemsService: ItemsService,
+  ) {}
+
+  // 이미 쓴 아이템이면 DB의 고유 제약에 걸려 CONFLICT가 된다. 동시에 두 번 보내도 같다.
+  async create(
+    userId: number,
+    { itemId, rating, content }: CreateCommentArgs,
+    today = koreanDate(),
+  ): Promise<Comment> {
+    // 아이템이 없으면 getItem이 NOT_FOUND를 던진다.
+    const { status } = await this.itemsService.getItem(itemId, today);
+    if (status === FestivalStatus.UPCOMING) {
+      throw new AppError('BAD_USER_INPUT', {
+        details: { itemId: ['아직 시작하지 않은 축제입니다.'] },
+      });
+    }
+    const row = await selectComment().create({
+      userId,
+      placeId: itemId,
+      rating,
+      content,
+    });
+    return toComment(row);
+  }
+
+  async update(
+    userId: number,
+    { id, rating, content }: UpdateCommentArgs,
+  ): Promise<Comment> {
+    await checkAuthor(id, userId);
+    const row = await selectComment()
+      .where({ id })
+      .update({ rating, content, editedAt: new Date() });
+    // 확인한 뒤에 다른 화면에서 지웠을 수 있다.
+    if (!row) throw new AppError('NOT_FOUND');
+    return toComment(row);
+  }
+
+  async delete(userId: number, id: number): Promise<number> {
+    await checkAuthor(id, userId);
+    await db.orm.public.Comment.where({ id }).delete();
+    return id;
+  }
+}
+
+type CommentRow = NonNullable<
+  Awaited<ReturnType<ReturnType<typeof selectComment>['first']>>
+>;
+
+function selectComment() {
+  return db.orm.public.Comment.select(
+    'id',
+    'rating',
+    'content',
+    'createdAt',
+    'editedAt',
+  ).include('user', (user) => user.select('name'));
+}
+
+async function checkAuthor(id: number, userId: number): Promise<void> {
+  const comment = await db.orm.public.Comment.where({ id })
+    .select('userId')
+    .first();
+  if (!comment) throw new AppError('NOT_FOUND');
+  if (comment.userId !== userId) throw new AppError('FORBIDDEN');
+}
+
+function toComment({ user, editedAt, ...row }: CommentRow): Comment {
+  return {
+    ...row,
+    // 회원을 지우면 댓글도 지워지므로 회원은 항상 있다.
+    authorName: user!.name,
+    updatedAt: editedAt ?? row.createdAt,
+    isEdited: editedAt !== null,
+  };
+}

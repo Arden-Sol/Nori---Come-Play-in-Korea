@@ -4,6 +4,7 @@ import { ApolloDriver, type ApolloDriverConfig } from '@nestjs/apollo';
 import { formatGraphQLError } from '#errors';
 import type { GraphQLContext } from './common/graphql-context.js';
 import { AuthModule } from './auth/auth.module.js';
+import { CommentsModule } from './comments/comments.module.js';
 import { PlacesModule } from './places/places.module.js';
 import { HealthResolver } from './health/health.resolver.js';
 
@@ -23,6 +24,7 @@ import { HealthResolver } from './health/health.resolver.js';
     }),
     PlacesModule,
     AuthModule,
+    CommentsModule,
   ],
   providers: [HealthResolver],
 })

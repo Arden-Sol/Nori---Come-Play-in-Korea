@@ -6,5 +6,6 @@ import { NearbyService } from './nearby.service.js';
 
 @Module({
   providers: [ItemsResolver, ItemsService, NearbyResolver, NearbyService],
+  exports: [ItemsService],
 })
 export class PlacesModule {}
