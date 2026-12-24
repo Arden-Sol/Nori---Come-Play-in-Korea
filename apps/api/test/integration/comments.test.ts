@@ -27,6 +27,13 @@ const UPDATE = `mutation ($id: Int!, $rating: Int!, $content: String!) {
   updateComment(id: $id, rating: $rating, content: $content) { ${FIELDS} }
 }`;
 const DELETE = 'mutation ($id: Int!) { deleteComment(id: $id) }';
+const LIST = `query ($itemId: Int!, $after: String) {
+  comments(itemId: $itemId, after: $after) {
+    comments { ${FIELDS} }
+    nextCursor
+  }
+}`;
+const MINE = `query ($itemId: Int!) { myComment(itemId: $itemId) { ${FIELDS} } }`;
 
 type PlaceInput = Partial<Parameters<typeof Place.create>[0]> & { id: number };
 
@@ -327,6 +334,192 @@ describe('댓글', () => {
       const { id } = await write(emma);
       await send(DELETE, { id }, emma);
       await expectError('NOT_FOUND', DELETE, { id }, emma);
+    });
+  });
+
+  // 쓴 순서대로 1번부터 번호를 붙인 댓글을 저장한다.
+  async function saveComments(
+    count: number,
+    createdAt = (index: number) => new Date(Date.UTC(2026, 11, 1, 0, index)),
+  ) {
+    for (let index = 1; index <= count; index += 1) {
+      const { id } = await User.create({
+        googleSub: `writer-${index}`,
+        name: `Writer ${index}`,
+        email: 'writer@example.com',
+      });
+      await Comment.create({
+        userId: id,
+        placeId: ATTRACTION,
+        rating: 5,
+        content: `${index}`,
+        createdAt: createdAt(index),
+      });
+    }
+  }
+
+  async function list(after?: string | null, member?: Member) {
+    const { data } = await send(LIST, { itemId: ATTRACTION, after }, member);
+    const { comments, nextCursor } = data.comments as {
+      comments: { content: string }[];
+      nextCursor: string | null;
+    };
+    return { contents: comments.map(({ content }) => content), nextCursor };
+  }
+
+  const numbers = (from: number, to: number) =>
+    Array.from({ length: from - to + 1 }, (_, index) => `${from - index}`);
+
+  describe('목록', () => {
+    test('비회원에게 최신순으로 보여준다', async () => {
+      await saveComments(3);
+      expect(await list()).toEqual({
+        contents: ['3', '2', '1'],
+        nextCursor: null,
+      });
+    });
+
+    test('이름, 별점, 날짜, 고쳤는지를 돌려주고 이메일은 없다', async () => {
+      const comment = await write(emma);
+      const { data } = await send(LIST, { itemId: ATTRACTION });
+      expect(data.comments.comments).toEqual([comment]);
+    });
+
+    test('댓글이 없으면 빈 목록이다', async () => {
+      expect(await list()).toEqual({ contents: [], nextCursor: null });
+    });
+
+    test('10개씩 겹치거나 빠지지 않게 잇는다', async () => {
+      await saveComments(25);
+      const first = await list();
+      const second = await list(first.nextCursor);
+      const third = await list(second.nextCursor);
+
+      expect(first.contents).toEqual(numbers(25, 16));
+      expect(second.contents).toEqual(numbers(15, 6));
+      expect(third).toEqual({ contents: numbers(5, 1), nextCursor: null });
+    });
+
+    test('딱 10개면 다음이 없다', async () => {
+      await saveComments(10);
+      const { contents, nextCursor } = await list();
+      expect(contents).toHaveLength(10);
+      expect(nextCursor).toBeNull();
+    });
+
+    test('같은 때에 쓴 댓글도 겹치거나 빠지지 않는다', async () => {
+      await saveComments(12, () => new Date('2026-12-01T00:00:00Z'));
+      const first = await list();
+      const second = await list(first.nextCursor);
+      expect([...first.contents, ...second.contents]).toEqual(numbers(12, 1));
+    });
+
+    test('보는 사이 새 댓글이 생기거나 지워져도 그대로 이어진다', async () => {
+      await saveComments(15);
+      const { nextCursor } = await list();
+      await write(emma, { content: 'new' });
+      // 이어서 볼 위치로 쓰는, 마지막으로 본 댓글을 지운다.
+      await Comment.where({ content: '6' }).delete();
+
+      expect(await list(nextCursor)).toEqual({
+        contents: numbers(5, 1),
+        nextCursor: null,
+      });
+    });
+
+    test('로그인한 회원 자신의 댓글만 뺀다', async () => {
+      await saveComments(11);
+      await write(emma, { content: 'mine' });
+
+      const first = await list(null, emma);
+      const second = await list(first.nextCursor, emma);
+      expect([...first.contents, ...second.contents]).toEqual(numbers(11, 1));
+      expect((await list(null, liam)).contents[0]).toBe('mine');
+      expect((await list()).contents[0]).toBe('mine');
+    });
+
+    test('고쳐도 순서가 바뀌지 않는다', async () => {
+      const { id } = await write(emma, { content: 'first' });
+      await write(liam, { content: 'second' });
+      await send(UPDATE, { id, rating: 1, content: 'edited' }, emma);
+      expect((await list()).contents).toEqual(['second', 'edited']);
+    });
+
+    test.each([
+      '',
+      'abc',
+      '1',
+      '1-2-3',
+      '-1-1',
+      '1-9999999999',
+      '99999999999999-1',
+    ])('잘못된 위치 "%s"는 BAD_USER_INPUT이다', async (after) => {
+      const { details } = await expectError('BAD_USER_INPUT', LIST, {
+        itemId: ATTRACTION,
+        after,
+      });
+      expect(Object.keys(details)).toEqual(['after']);
+    });
+
+    test('없는 아이템은 NOT_FOUND다', async () => {
+      await expectError('NOT_FOUND', LIST, { itemId: MISSING });
+    });
+  });
+
+  describe('자신의 댓글', () => {
+    const input = { itemId: ATTRACTION };
+
+    test('자신이 쓴 것을 돌려준다', async () => {
+      const comment = await write(emma);
+      await write(liam);
+      expect(await send(MINE, input, emma)).toEqual({
+        data: { myComment: comment },
+      });
+    });
+
+    test.each<[string, () => Member | undefined]>([
+      ['비회원', () => undefined],
+      ['아직 쓰지 않은 회원', () => liam],
+    ])('%s이면 null이다', async (_name, member) => {
+      await write(emma);
+      expect(await send(MINE, input, member())).toEqual({
+        data: { myComment: null },
+      });
+    });
+
+    test('없는 아이템은 비회원에게도 NOT_FOUND다', async () => {
+      await expectError('NOT_FOUND', MINE, { itemId: MISSING });
+      await expectError('NOT_FOUND', MINE, { itemId: MISSING }, emma);
+    });
+  });
+
+  describe('평균 별점과 댓글 수', () => {
+    const SUMMARY = `{
+      item(id: ${ATTRACTION}) { averageRating commentCount }
+      attractions { items { id averageRating commentCount } }
+    }`;
+
+    test('댓글이 없으면 평균은 null이고 0개다', async () => {
+      const { data } = await send(SUMMARY, {});
+      const empty = { averageRating: null, commentCount: 0 };
+      expect(data.item).toEqual(empty);
+      expect(data.attractions.items).toEqual([{ id: ATTRACTION, ...empty }]);
+    });
+
+    test('상세와 목록에 아이템마다 따로 계산해 보여준다', async () => {
+      const other = 8;
+      await savePlace({ id: other });
+      await write(emma, { rating: 5 });
+      await write(liam, { rating: 4 });
+      await write(emma, { itemId: other, rating: 1 });
+
+      const { data } = await send(SUMMARY, {}, emma);
+      const summary = { averageRating: 4.5, commentCount: 2 };
+      expect(data.item).toEqual(summary);
+      expect(data.attractions.items).toEqual([
+        { id: ATTRACTION, ...summary },
+        { id: other, averageRating: 1, commentCount: 1 },
+      ]);
     });
   });
 });

@@ -27,3 +27,17 @@ export class Comment {
   @Field(() => Boolean, { description: '고친 적이 있는지' })
   isEdited: boolean;
 }
+
+@ObjectType()
+export class CommentPage {
+  @Field(() => [Comment], {
+    description: '최신순. 로그인한 회원 자신의 댓글은 넣지 않는다.',
+  })
+  comments: Comment[];
+
+  @Field(() => String, {
+    nullable: true,
+    description: '다음 댓글을 받을 때 after로 보낼 값. 더 없으면 null',
+  })
+  nextCursor: string | null;
+}

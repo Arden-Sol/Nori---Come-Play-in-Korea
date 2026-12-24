@@ -3,6 +3,11 @@ import { z } from 'zod';
 import { parseArgs } from '../common/parse-args.js';
 
 const MAX_CONTENT_LENGTH = 1000;
+// DB의 정수 칸이 담을 수 있는 가장 큰 수
+const MAX_ID = 2_147_483_647;
+
+// 이어서 볼 위치. 마지막으로 보여준 댓글을 가리킨다.
+export type CommentCursor = { createdAt: Date; id: number };
 
 @ArgsType()
 class CommentValues {
@@ -45,6 +50,29 @@ const createCommentArgsSchema = commentValuesSchema.extend({
 const updateCommentArgsSchema = commentValuesSchema.extend({
   id: z.number().int(),
 });
+
+// 쓴 때가 같은 댓글도 겹치거나 빠지지 않게 id를 함께 담는다.
+export function toCursor({ createdAt, id }: CommentCursor): string {
+  return `${createdAt.getTime()}-${id}`;
+}
+
+const commentsArgsSchema = z.object({
+  after: z
+    .string()
+    .regex(/^\d{1,13}-\d{1,10}$/)
+    .transform((cursor): CommentCursor => {
+      const [time, id] = cursor.split('-').map(Number);
+      return { createdAt: new Date(time), id };
+    })
+    .refine(({ id }) => id <= MAX_ID)
+    .nullish(),
+});
+
+export function parseAfter(
+  after: string | null | undefined,
+): CommentCursor | null | undefined {
+  return parseArgs(commentsArgsSchema, { after }).after;
+}
 
 export function parseCreateCommentArgs(
   args: CreateCommentArgs,

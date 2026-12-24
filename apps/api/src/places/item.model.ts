@@ -93,6 +93,15 @@ export class Item {
 
   @Field(() => String, { nullable: true, description: '홈페이지 주소' })
   homepageUrl: string | null;
+
+  @Field(() => Float, {
+    nullable: true,
+    description: '평균 별점. 반올림하지 않은 값이고, 댓글이 없으면 null',
+  })
+  averageRating: number | null;
+
+  @Field(() => Int, { description: '댓글 수' })
+  commentCount: number;
 }
 
 @ObjectType()

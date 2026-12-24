@@ -4,14 +4,57 @@ import { AppError } from '#errors';
 import { FestivalStatus } from '../places/festival-status.js';
 import { ItemsService } from '../places/items.service.js';
 import { koreanDate } from '../sync/korean-date.js';
-import type { CreateCommentArgs, UpdateCommentArgs } from './comment-args.js';
-import type { Comment } from './comment.model.js';
+import {
+  type CommentCursor,
+  type CreateCommentArgs,
+  toCursor,
+  type UpdateCommentArgs,
+} from './comment-args.js';
+import type { Comment, CommentPage } from './comment.model.js';
+
+const PAGE_SIZE = 10;
 
 @Injectable()
 export class CommentsService {
   constructor(
     @Inject(ItemsService) private readonly itemsService: ItemsService,
   ) {}
+
+  // 회원이 있으면 그 회원의 댓글은 뺀다. 화면에서 맨 위에 따로 보여준다.
+  async list(
+    itemId: number,
+    after?: CommentCursor | null,
+    userId?: number,
+  ): Promise<CommentPage> {
+    await this.itemsService.getItem(itemId);
+
+    let comments = selectComment().where({ placeId: itemId });
+    if (userId !== undefined) {
+      comments = comments.where((comment) => comment.userId.neq(userId));
+    }
+    const sorted = comments.orderBy([
+      (comment) => comment.createdAt.desc(),
+      (comment) => comment.id.desc(),
+    ]);
+    // 하나 더 읽어 다음 댓글이 있는지 안다.
+    const rows = await (after ? sorted.cursor(after) : sorted)
+      .limit(PAGE_SIZE + 1)
+      .all();
+    const page = rows.slice(0, PAGE_SIZE);
+    return {
+      comments: page.map(toComment),
+      nextCursor: rows.length > PAGE_SIZE ? toCursor(page.at(-1)!) : null,
+    };
+  }
+
+  async findMine(itemId: number, userId?: number): Promise<Comment | null> {
+    await this.itemsService.getItem(itemId);
+    if (userId === undefined) return null;
+    const row = await selectComment()
+      .where({ placeId: itemId, userId })
+      .first();
+    return row && toComment(row);
+  }
 
   // 이미 쓴 아이템이면 DB의 고유 제약에 걸려 CONFLICT가 된다. 동시에 두 번 보내도 같다.
   async create(

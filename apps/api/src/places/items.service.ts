@@ -187,6 +187,12 @@ function selectItem(places: Places) {
     )
     .include('images', (images) =>
       images.select('url').orderBy((image) => image.sortOrder.asc()),
+    )
+    .include('comments', (comments) =>
+      comments.combine({
+        averageRating: comments.avg('rating'),
+        commentCount: comments.count(),
+      }),
     );
 }
 
@@ -239,5 +245,7 @@ function toItem(row: ItemRow, today: string): Item {
       visitInfo as Record<string, string | null> | null,
     ),
     homepageUrl,
+    averageRating: row.comments.averageRating,
+    commentCount: row.comments.commentCount,
   };
 }
