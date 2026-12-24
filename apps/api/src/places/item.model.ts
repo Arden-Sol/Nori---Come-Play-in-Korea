@@ -1,4 +1,10 @@
-import { Field, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
+import {
+  Field,
+  Float,
+  Int,
+  ObjectType,
+  registerEnumType,
+} from '@nestjs/graphql';
 import { FestivalStatus } from './festival-status.js';
 
 export enum ItemType {
@@ -37,6 +43,15 @@ export class Item {
 
   @Field(() => String, { nullable: true, description: '시·도의 영어 이름' })
   region: string | null;
+
+  @Field(() => Float, {
+    nullable: true,
+    description: '위도. 좌표가 없거나 한국 밖이면 null',
+  })
+  latitude: number | null;
+
+  @Field(() => Float, { nullable: true, description: '경도' })
+  longitude: number | null;
 
   @Field(() => String, { nullable: true, description: '대표 사진의 주소' })
   imageUrl: string | null;

@@ -3,6 +3,7 @@ import { and, or } from '@prisma/orm-postgres/orm-client';
 import { db } from '#prisma/db.js';
 import { AppError } from '#errors';
 import { koreanDate } from '../sync/korean-date.js';
+import { koreanCoordinates } from './coordinates.js';
 import { FestivalStatus, festivalStatus } from './festival-status.js';
 import { categoryLabel, regionLabel } from './item-labels.js';
 import { type Item, type ItemPage, ItemType } from './item.model.js';
@@ -170,6 +171,8 @@ function selectItem(places: Places) {
       'id',
       'type',
       'nameKo',
+      'latitude',
+      'longitude',
       'regionCode',
       'category1',
       'imageUrl',
@@ -210,6 +213,7 @@ function toItem(row: ItemRow, today: string): Item {
     row.type === 'FESTIVAL' ? ItemType.FESTIVAL : ItemType.ATTRACTION;
   // 번역이 있는 것은 visibleItems에서 확인했고, 언어마다 한 줄만 있다.
   const [{ name, address, description, visitInfo }] = row.translations;
+  const coordinates = koreanCoordinates(row.latitude, row.longitude);
   return {
     id,
     type,
@@ -217,6 +221,8 @@ function toItem(row: ItemRow, today: string): Item {
     nameKo,
     address,
     region: regionLabel(row.regionCode),
+    latitude: coordinates?.latitude ?? null,
+    longitude: coordinates?.longitude ?? null,
     imageUrl,
     // 대표 사진이 추가 사진에도 들어 있으면 두 번 보이지 않게 뺀다.
     images: row.images.map(({ url }) => url).filter((url) => url !== imageUrl),
