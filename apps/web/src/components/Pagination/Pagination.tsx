@@ -1,17 +1,21 @@
 import Link from 'next/link';
-import { pageHref, visiblePages } from './pages';
+import { visiblePages } from './pages';
 import * as styles from './Pagination.css';
 
-type PaginationProps = { basePath: string; page: number; totalPages: number };
+type PaginationProps = {
+  page: number;
+  totalPages: number;
+  hrefOf: (page: number) => string;
+};
 
-export function Pagination({ basePath, page, totalPages }: PaginationProps) {
+export function Pagination({ page, totalPages, hrefOf }: PaginationProps) {
   if (totalPages <= 1) return null;
 
   return (
     <nav aria-label="Pages" className={styles.pagination}>
       {page > 1 && (
         <Link
-          href={pageHref(basePath, page - 1)}
+          href={hrefOf(page - 1)}
           className={`${styles.link} ${styles.previous}`}
         >
           Previous
@@ -26,7 +30,7 @@ export function Pagination({ basePath, page, totalPages }: PaginationProps) {
               </span>
             )}
             <Link
-              href={pageHref(basePath, number)}
+              href={hrefOf(number)}
               aria-label={`Page ${number}`}
               aria-current={number === page ? 'page' : undefined}
               className={styles.link}
@@ -38,7 +42,7 @@ export function Pagination({ basePath, page, totalPages }: PaginationProps) {
       </ul>
       {page < totalPages && (
         <Link
-          href={pageHref(basePath, page + 1)}
+          href={hrefOf(page + 1)}
           className={`${styles.link} ${styles.next}`}
         >
           Next

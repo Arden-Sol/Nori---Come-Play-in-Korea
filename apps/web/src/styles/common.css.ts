@@ -40,6 +40,17 @@ export const pageLayout = style([
   },
 ]);
 
+// 화면마다 가장 중요한 버튼 하나에만 쓴다.
+export const primaryButton = style({
+  minHeight: theme.size.touch,
+  paddingInline: theme.space[24],
+  border: 'none',
+  borderRadius: theme.space[8],
+  background: theme.color.celadon,
+  fontWeight: 600,
+  cursor: 'pointer',
+});
+
 // 결과 없음과 에러의 안내
 export const notice = style({
   display: 'flex',

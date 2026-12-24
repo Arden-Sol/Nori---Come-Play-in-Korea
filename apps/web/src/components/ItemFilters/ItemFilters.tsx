@@ -1,0 +1,177 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import {
+  type ChangeEvent,
+  type FormEvent,
+  startTransition,
+  useId,
+  useOptimistic,
+  useState,
+} from 'react';
+import {
+  isReversed,
+  listHref,
+  type ListFilters,
+  MAX_SEARCH_LENGTH,
+  type SelectField,
+} from '@/lib/list-filters';
+import { primaryButton } from '@/styles/common.css';
+import * as styles from './ItemFilters.css';
+
+// 연도를 한 자리씩 입력하는 동안의 0002년 같은 날짜를 걸러낸다.
+const MIN_DATE = '2000-01-01';
+
+type ItemFiltersProps = {
+  basePath: string;
+  filters: ListFilters;
+  selects: readonly SelectField[];
+  hasDates: boolean;
+};
+
+// 고른 조건을 주소에 담는다. 목록은 주소를 보고 서버에서 다시 그린다.
+export function ItemFilters({
+  basePath,
+  filters,
+  selects,
+  hasDates,
+}: ItemFiltersProps) {
+  const id = useId();
+  const router = useRouter();
+  // 목록을 다시 불러오는 동안에도 방금 고른 값을 바로 보여준다.
+  const [current, setCurrent] = useOptimistic(filters);
+  const [search, setSearch] = useDraft(filters.q);
+  const [from, setFrom] = useDraft(filters.from);
+  const [to, setTo] = useDraft(filters.to);
+  const hasDateError = isReversed(from, to);
+
+  // 조건을 바꾸면 첫 페이지부터 다시 보여준다.
+  function apply(changes: ListFilters) {
+    const next = { ...current, ...changes };
+    startTransition(() => {
+      setCurrent(next);
+      router.push(listHref(basePath, next), { scroll: false });
+    });
+  }
+
+  function applySearch(event: FormEvent) {
+    event.preventDefault();
+    apply({ q: search.trim() });
+  }
+
+  function changeDate(
+    { target }: ChangeEvent<HTMLInputElement>,
+    name: 'from' | 'to',
+  ) {
+    const dates = { from, to, [name]: target.value };
+    if (name === 'from') setFrom(target.value);
+    else setTo(target.value);
+    // 날짜를 다 입력하지 않았거나 끝 날짜가 더 빠르면 적용하지 않는다.
+    if (!target.validity.valid || isReversed(dates.from, dates.to)) return;
+    apply(dates);
+  }
+
+  function renderSelect({ name, label, defaultLabel, options }: SelectField) {
+    return (
+      <div key={name}>
+        <label htmlFor={`${id}-${name}`} className={styles.label}>
+          {label}
+        </label>
+        <select
+          id={`${id}-${name}`}
+          value={current[name] ?? ''}
+          onChange={(event) => apply({ [name]: event.target.value })}
+          className={styles.control}
+        >
+          <option value="">{defaultLabel}</option>
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  }
+
+  return (
+    <search className={styles.filters}>
+      <form onSubmit={applySearch} className={styles.search}>
+        <div className={styles.searchField}>
+          <label htmlFor={`${id}-q`} className={styles.label}>
+            Search by name or address
+          </label>
+          <input
+            id={`${id}-q`}
+            type="search"
+            name="q"
+            value={search}
+            maxLength={MAX_SEARCH_LENGTH}
+            onChange={(event) => setSearch(event.target.value)}
+            className={styles.control}
+          />
+        </div>
+        <button type="submit" className={primaryButton}>
+          Search
+        </button>
+      </form>
+      <div className={styles.fields}>
+        {selects.filter(({ name }) => name !== 'sort').map(renderSelect)}
+        {hasDates &&
+          (
+            [
+              ['from', 'From', from],
+              ['to', 'To', to],
+            ] as const
+          ).map(([name, label, value]) => (
+            <div key={name}>
+              <label htmlFor={`${id}-${name}`} className={styles.label}>
+                {label}
+              </label>
+              <input
+                id={`${id}-${name}`}
+                type="date"
+                min={MIN_DATE}
+                value={value}
+                onChange={(event) => changeDate(event, name)}
+                aria-invalid={hasDateError}
+                aria-describedby={hasDateError ? `${id}-date-error` : undefined}
+                className={styles.control}
+              />
+            </div>
+          ))}
+        {selects.filter(({ name }) => name === 'sort').map(renderSelect)}
+      </div>
+      {hasDateError && (
+        <p id={`${id}-date-error`} role="alert" className={styles.error}>
+          The end date is before the start date. Please choose a later end date.
+        </p>
+      )}
+    </search>
+  );
+}
+
+// 불러오는 동안 검색창과 고르는 칸이 들어갈 자리를 보여준다.
+export function ItemFiltersSkeleton({ fieldCount }: { fieldCount: number }) {
+  return (
+    <div className={styles.filters} aria-hidden="true">
+      <div className={styles.skeleton} />
+      <div className={styles.fields}>
+        {Array.from({ length: fieldCount }, (_, index) => (
+          <div key={index} className={styles.skeleton} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// 아직 적용하지 않은 입력값. 뒤로 가기처럼 주소의 값이 바뀌면 그 값으로 바꾼다.
+function useDraft(applied = '') {
+  const [draft, setDraft] = useState(applied);
+  const [previous, setPrevious] = useState(applied);
+  if (applied !== previous) {
+    setPrevious(applied);
+    setDraft(applied);
+  }
+  return [draft, setDraft] as const;
+}
