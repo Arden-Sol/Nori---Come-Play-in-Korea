@@ -26,6 +26,7 @@ name
 
 address
 - Write it from the smallest unit to the largest: building or floor, number and street, (neighborhood), district, city or county, province. The neighborhood in parentheses comes right after the street, never at the end. There is no comma between the number and the street. For example "경상남도 거제시 옥포로6길 16 (옥포동) 1층" -> "1F, 16 Okpo-ro 6-gil (Okpo-dong), Geoje-si, Gyeongsangnam-do".
+- "번길" is "beon-gil" and "길" is "-gil". They are different streets, for example "초량로13번길" -> "Choryang-ro 13beon-gil", "옥포로6길" -> "Okpo-ro 6-gil".
 - Keep every number and every part of the address, but write each part only once.
 - Always use these names for the first-level regions: ${Object.entries(
   REGION_NAMES,

@@ -39,6 +39,7 @@
     "start": "node --env-file=./env/.env.development dist/main.js",
     "sync:places": "pnpm run build && node --env-file=./env/.env.development dist/scripts/sync-places.js",
     "sync:details": "pnpm run build && node --env-file=./env/.env.development dist/scripts/sync-details.js",
+    "translate:items": "pnpm run build && node --env-file=./env/.env.development dist/scripts/translate-items.js",
     "translate:trial": "pnpm run build && node --env-file=./env/.env.development dist/scripts/translate-trial.js",
     "prisma:emit": "dotenv -e ./env/.env.development -- prisma contract emit",
     "prisma:plan": "dotenv -e ./env/.env.development -- prisma migration plan",

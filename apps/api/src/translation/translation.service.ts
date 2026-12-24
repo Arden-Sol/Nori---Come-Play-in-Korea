@@ -6,6 +6,7 @@ import { EMPTY_GLOSSARY, type Glossary } from './glossary.js';
 import { findMixedWords } from './mixed-word-check.js';
 import { findMissingNumbers } from './number-check.js';
 import { hasRegionName, hasSpelling } from './region-name.js';
+import { findWrongRoadNumbers } from './road-number-check.js';
 import {
   TranslationError,
   TranslationLimitError,
@@ -284,6 +285,9 @@ function findProblems(
   return [
     ...numbers.map((number) => `빠진 숫자: ${number}`),
     ...words.map((word) => `한글이 섞인 말: ${word}`),
+    ...findWrongRoadNumbers(address, english.address ?? '').map(
+      (road) => `틀린 길 번호: ${road}`,
+    ),
     ...spellings.map((spelling) => `쓰지 않은 공식 철자: ${spelling}`),
     ...(hasRegionName(address, english.address ?? '')
       ? []

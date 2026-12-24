@@ -1,5 +1,22 @@
 import { findMixedWords } from '#src/translation/mixed-word-check.js';
 import { hasRegionName } from '#src/translation/region-name.js';
+import { findWrongRoadNumbers } from '#src/translation/road-number-check.js';
+
+describe('주소의 길 번호 검사', () => {
+  test.each([
+    ['초량로13번길 53', '53 Choryang-ro 13beon-gil', []],
+    // 영문 서비스에서 띄어 쓴 표기
+    ['덕이로154번길 28', '28 Deogi-ro 154 beon-gil', []],
+    ['방포1길 40', '40 Bangpo 1-gil', []],
+    ['해등로32가길 17', '17 Haedeung-ro 32ga-gil', []],
+    ['정조로 13', '13 Jeongjo-ro', []],
+    ['초량로13번길 53', '53 Choryang-ro 13-gil', ['13번길']],
+    ['방포1길 40', '40 Bangpo 1beon-gil', ['1길']],
+    ['초량로13번길 53', '53 Choryang-ro 113beon-gil', ['13번길']],
+  ])('%s: %s', (korean, english, wrong) => {
+    expect(findWrongRoadNumbers(korean, english)).toEqual(wrong);
+  });
+});
 
 describe('주소의 시·도 이름 검사', () => {
   test.each([
