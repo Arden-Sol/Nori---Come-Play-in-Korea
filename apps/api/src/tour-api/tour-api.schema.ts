@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { cleanText, extractUrl } from './clean-text.js';
 
 const TYPE_BY_CONTENT_TYPE_ID = {
   '12': 'ATTRACTION',
@@ -23,6 +24,15 @@ const optionalText = z
   .union([z.string(), z.number()])
   .nullish()
   .transform((value) => String(value ?? '').trim() || null);
+
+// 사람이 읽는 긴 글. HTML이 섞여 있을 수 있다.
+const longText = optionalText.transform((value) =>
+  value === null ? null : cleanText(value),
+);
+
+const url = optionalText.transform((value) =>
+  value === null ? null : extractUrl(value),
+);
 
 const coordinate = optionalText.transform((value) => Number(value) || null);
 
@@ -105,22 +115,22 @@ export const festivalSchema = placeItemSchema
 
 export const commonSchema = z
   .object({
-    overview: optionalText,
-    homepage: optionalText,
-    tel: optionalText,
+    overview: longText,
+    homepage: url,
+    tel: longText,
   })
   .transform((item) => ({
     description: item.overview,
-    homepage: item.homepage,
+    homepageUrl: item.homepage,
     contact: item.tel,
   }));
 
 export const attractionIntroSchema = z
   .object({
-    usetime: optionalText,
-    restdate: optionalText,
-    parking: optionalText,
-    infocenter: optionalText,
+    usetime: longText,
+    restdate: longText,
+    parking: longText,
+    infocenter: longText,
   })
   .transform((item) => ({
     hours: item.usetime,
@@ -131,9 +141,9 @@ export const attractionIntroSchema = z
 
 export const festivalIntroSchema = z
   .object({
-    eventplace: optionalText,
-    playtime: optionalText,
-    usetimefestival: optionalText,
+    eventplace: longText,
+    playtime: longText,
+    usetimefestival: longText,
   })
   .transform((item) => ({
     venue: item.eventplace,
@@ -142,7 +152,7 @@ export const festivalIntroSchema = z
   }));
 
 export const infoSchema = z
-  .object({ infoname: optionalText, infotext: optionalText })
+  .object({ infoname: optionalText, infotext: longText })
   .transform((item) => ({ name: item.infoname, text: item.infotext }));
 
 export const imageSchema = z

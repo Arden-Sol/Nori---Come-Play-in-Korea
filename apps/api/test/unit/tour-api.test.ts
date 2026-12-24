@@ -155,7 +155,7 @@ describe('TourAPI', () => {
       reply(success([{ overview: '설명', homepage: '', tel: '02-1' }]));
       expect(await service.getCommon(1)).toEqual({
         description: '설명',
-        homepage: null,
+        homepageUrl: null,
         contact: '02-1',
       });
 
