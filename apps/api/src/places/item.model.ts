@@ -94,3 +94,21 @@ export class ItemPage {
   @Field(() => Int, { description: '전체 건수' })
   totalCount: number;
 }
+
+@ObjectType()
+export class FilterOption {
+  @Field(() => String, { description: '조건으로 보낼 코드' })
+  code: string;
+
+  @Field(() => String, { description: '화면에 보여줄 영어 이름' })
+  name: string;
+}
+
+@ObjectType()
+export class ItemFilters {
+  @Field(() => [FilterOption], { description: '시·도' })
+  regions: FilterOption[];
+
+  @Field(() => [FilterOption], { description: '관광지의 분류' })
+  categories: FilterOption[];
+}

@@ -27,6 +27,18 @@ const CATEGORY_LABELS: ReadonlyMap<string, string> = new Map([
   ['EX', 'Experience'],
 ]);
 
+// 필터에서 고를 항목. 표에 적은 순서대로 돌려준다.
+export function itemFilters() {
+  return {
+    regions: toOptions(REGION_LABELS),
+    categories: toOptions(CATEGORY_LABELS),
+  };
+}
+
+function toOptions(labels: ReadonlyMap<string, string>) {
+  return [...labels].map(([code, name]) => ({ code, name }));
+}
+
 // 코드가 없거나 표에 없으면 null을 돌려준다. 화면에서는 그 정보만 뺀다.
 export function regionLabel(code: string | null): string | null {
   return REGION_LABELS.get(code ?? '') ?? null;

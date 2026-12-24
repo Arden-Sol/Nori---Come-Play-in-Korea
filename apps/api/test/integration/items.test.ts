@@ -3,7 +3,14 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { configureApp } from '#src/app.js';
 import { AppModule } from '#src/app.module.js';
+import { FestivalStatus } from '#src/places/festival-status.js';
 import { ItemsService } from '#src/places/items.service.js';
+import {
+  type AttractionsArgs,
+  AttractionSort,
+  type FestivalsArgs,
+  FestivalSort,
+} from '#src/places/list-args.js';
 import { db, resetDb } from './test-db.js';
 
 const { Place, PlaceImage, PlaceTranslation } = db.orm.public;
@@ -388,6 +395,199 @@ describe('아이템 목록과 상세', () => {
     });
   });
 
+  describe('조건과 순서', () => {
+    const { ONGOING, UPCOMING, ENDED } = FestivalStatus;
+
+    const festivals = async (args: Partial<FestivalsArgs>) =>
+      ids(await service.listFestivals({ ...FIRST_PAGE, ...args }, TODAY));
+    const attractions = async (args: Partial<AttractionsArgs>) =>
+      ids(await service.listAttractions({ ...FIRST_PAGE, ...args }));
+
+    async function saveWithName(
+      id: number,
+      name: string,
+      place: Omit<PlaceInput, 'id'> = {},
+    ) {
+      await savePlace({ id, ...place }, { isTranslated: false });
+      await PlaceTranslation.create({
+        placeId: id,
+        language: 'en',
+        name,
+        sourceHash: 'a1b2',
+      });
+    }
+
+    test('지역을 고르면 그 시·도의 아이템만 나온다', async () => {
+      await savePlace({ id: 1, regionCode: '11' });
+      await savePlace({ id: 2, regionCode: '26' });
+      await savePlace({ id: 3 });
+      const dates = { startDate: TODAY, endDate: TODAY };
+      await savePlace({ id: 11, type: 'FESTIVAL', regionCode: '11', ...dates });
+      await savePlace({ id: 12, type: 'FESTIVAL', regionCode: '26', ...dates });
+
+      expect(await attractions({ region: '11' })).toEqual([1]);
+      expect(await festivals({ region: '26' })).toEqual([12]);
+      expect(await attractions({ region: null })).toEqual([1, 2, 3]);
+    });
+
+    test('분류를 고르면 그 분류의 관광지만 나온다', async () => {
+      await savePlace({ id: 1, category1: 'HS' });
+      await savePlace({ id: 2, category1: 'NA' });
+      await savePlace({ id: 3 });
+
+      expect(await attractions({ category: 'NA' })).toEqual([2]);
+    });
+
+    test('진행 상태는 카드에 보이는 상태와 같고, 고르지 않으면 종료된 축제만 뺀다', async () => {
+      await saveFestival(1, '2026-12-01', '2026-12-23');
+      await saveFestival(2, '2026-12-01', TODAY);
+      await saveFestival(3, TODAY, '2026-12-30');
+      await saveFestival(4, '2026-12-25', '2026-12-26');
+
+      const expected = [
+        [ONGOING, [2, 3]],
+        [UPCOMING, [4]],
+        [ENDED, [1]],
+      ] as const;
+      for (const [status, found] of expected) {
+        const { items } = await service.listFestivals(
+          { ...FIRST_PAGE, status },
+          TODAY,
+        );
+        expect(ids({ items })).toEqual(found);
+        expect(items.every((item) => item.status === status)).toBe(true);
+      }
+      expect(await festivals({ status: null })).toEqual([2, 3, 4]);
+    });
+
+    test.each([
+      [
+        '기간이 겹치는 축제',
+        { from: '2027-01-10', to: '2027-01-20' },
+        [2, 3, 4, 5],
+      ],
+      ['하루만', { from: '2027-01-15', to: '2027-01-15' }, [3, 4]],
+      ['시작 날짜만', { from: '2027-01-20' }, [4, 5, 6]],
+      ['끝 날짜만', { to: '2027-01-10' }, [1, 2, 4]],
+    ])('날짜 범위의 경계를 포함한다: %s', async (_name, range, expected) => {
+      await saveFestival(1, '2027-01-01', '2027-01-09');
+      await saveFestival(2, '2027-01-02', '2027-01-10');
+      await saveFestival(3, '2027-01-12', '2027-01-18');
+      await saveFestival(4, '2027-01-05', '2027-01-25');
+      await saveFestival(5, '2027-01-20', '2027-01-22');
+      await saveFestival(6, '2027-01-21', '2027-01-23');
+
+      expect((await festivals(range)).toSorted((a, b) => a - b)).toEqual(
+        expected,
+      );
+    });
+
+    test('지난 날짜를 넣어도 종료를 골라야 종료된 축제가 나온다', async () => {
+      await saveFestival(1, '2026-12-01', '2026-12-10');
+      const range = { from: '2026-12-01', to: '2026-12-20' };
+
+      expect(await festivals(range)).toEqual([]);
+      expect(await festivals({ ...range, status: ENDED })).toEqual([1]);
+    });
+
+    test('여러 조건을 고르면 모두 맞는 아이템만 나온다', async () => {
+      const match = { nameKo: '바다', regionCode: '26', category1: 'NA' };
+      await savePlace({ id: 1, ...match });
+      await savePlace({ id: 2, ...match, nameKo: '산' });
+      await savePlace({ id: 3, ...match, regionCode: '11' });
+      await savePlace({ id: 4, ...match, category1: 'HS' });
+      const festival = {
+        type: 'FESTIVAL',
+        nameKo: '바다',
+        regionCode: '26',
+        startDate: '2026-12-20',
+        endDate: '2026-12-28',
+      } as const;
+      await savePlace({ id: 11, ...festival });
+      await savePlace({ id: 12, ...festival, nameKo: '산' });
+      await savePlace({ id: 13, ...festival, regionCode: '11' });
+      await savePlace({ id: 14, ...festival, startDate: '2026-12-26' });
+      await savePlace({ id: 15, ...festival, endDate: '2026-12-25' });
+
+      const both = { search: '바다', region: '26' };
+      const found = await service.listAttractions({
+        ...FIRST_PAGE,
+        ...both,
+        category: 'NA',
+      });
+      expect(ids(found)).toEqual([1]);
+      expect(found.totalCount).toBe(1);
+      expect(
+        await festivals({ ...both, status: ONGOING, from: '2026-12-26' }),
+      ).toEqual([11]);
+    });
+
+    test('축제를 종료일이 가까운 순으로 보여준다', async () => {
+      await saveFestival(1, '2026-12-20', '2027-03-01');
+      await saveFestival(2, '2027-01-01', '2027-01-02');
+      await saveFestival(3, '2026-12-20', '2026-12-31');
+      await saveFestival(4, '2026-12-01', '2026-12-10');
+      // 종료일이 같으면 콘텐츠 ID순이다.
+      await saveFestival(6, '2027-01-01', '2027-02-01');
+      await saveFestival(5, '2026-12-20', '2027-02-01');
+
+      const { END_DATE, DEFAULT } = FestivalSort;
+      expect(await festivals({ sort: END_DATE })).toEqual([3, 2, 5, 6, 1]);
+      expect(await festivals({ sort: DEFAULT })).toEqual([3, 5, 1, 2, 6]);
+    });
+
+    test('종료된 축제는 이름순이 아니면 최근에 끝난 것부터 보여준다', async () => {
+      const save = (id: number, name: string, endDate: string) =>
+        saveWithName(id, name, {
+          type: 'FESTIVAL',
+          startDate: '2026-11-01',
+          endDate,
+        });
+      await save(1, 'Beta', '2026-12-01');
+      await save(3, 'Alpha', '2026-12-20');
+      await save(2, 'Gamma', '2026-12-20');
+
+      const { DEFAULT, END_DATE, NAME } = FestivalSort;
+      for (const sort of [undefined, DEFAULT, END_DATE]) {
+        expect(await festivals({ status: ENDED, sort })).toEqual([2, 3, 1]);
+      }
+      expect(await festivals({ status: ENDED, sort: NAME })).toEqual([3, 1, 2]);
+    });
+
+    test('영어 이름순은 대소문자를 가리지 않고, 이름이 같으면 콘텐츠 ID순이다', async () => {
+      const dates = { startDate: TODAY, endDate: TODAY };
+      const names = ['cherry', 'Banana', 'apple', 'Banana'];
+      for (const [index, name] of names.entries()) {
+        const id = 4 - index;
+        await saveWithName(id, name, { nameKo: `${index}` });
+        await saveWithName(id + 10, name, { type: 'FESTIVAL', ...dates });
+      }
+      // 다른 언어의 이름은 순서에 쓰지 않는다.
+      await PlaceTranslation.create({
+        placeId: 4,
+        language: 'ja',
+        name: 'aaa',
+        sourceHash: 'a1b2',
+      });
+
+      expect(await attractions({ sort: AttractionSort.NAME })).toEqual([
+        2, 1, 3, 4,
+      ]);
+      expect(await festivals({ sort: FestivalSort.NAME })).toEqual([
+        12, 11, 13, 14,
+      ]);
+      expect(
+        ids(
+          await service.listAttractions({
+            page: 2,
+            pageSize: 2,
+            sort: AttractionSort.NAME,
+          }),
+        ),
+      ).toEqual([3, 4]);
+    });
+  });
+
   describe('GraphQL', () => {
     let app: INestApplication;
 
@@ -488,6 +688,63 @@ describe('아이템 목록과 상세', () => {
           festivals: { items: [{ id: 3 }] },
         },
       });
+    });
+
+    test('고를 항목을 받아 그 코드를 조건으로 보낸다', async () => {
+      await savePlace({ id: 1, regionCode: '11', category1: 'HS' });
+      await savePlace({ id: 2, regionCode: '26', category1: 'HS' });
+      await savePlace({
+        id: 3,
+        type: 'FESTIVAL',
+        regionCode: '11',
+        startDate: '2020-01-01',
+        endDate: '2020-01-31',
+      });
+
+      const { data } = await send(
+        '{ itemFilters { regions { code name } categories { code name } } }',
+      );
+      expect(data.itemFilters.regions).toHaveLength(16);
+      expect(data.itemFilters.categories).toHaveLength(4);
+      const [region] = data.itemFilters.regions;
+      const [category] = data.itemFilters.categories;
+      expect(region.name).toBe('Seoul');
+      expect(category.name).toBe('History');
+
+      expect(
+        await send(
+          `{ attractions(region: "${region.code}", category: "${category.code}", sort: NAME) { items { id } } festivals(region: "${region.code}", status: ENDED, from: "2020-01-31", to: "2020-02-01", sort: END_DATE) { items { id } } }`,
+        ),
+      ).toEqual({
+        data: {
+          attractions: { items: [{ id: 1 }] },
+          festivals: { items: [{ id: 3 }] },
+        },
+      });
+    });
+
+    test.each([
+      ['festivals(region: "99")', 'region'],
+      ['festivals(from: "2026-13-01")', 'from'],
+      ['festivals(from: "2026-12-25", to: "2026-12-24")', 'to'],
+      ['attractions(category: "SH")', 'category'],
+    ])('잘못된 값에는 문제가 된 항목을 알린다: %s', async (field, name) => {
+      const { errors } = await send(`{ ${field} { page } }`);
+      expect(errors).toHaveLength(1);
+      expect(errors[0].extensions).toEqual({
+        code: 'BAD_USER_INPUT',
+        details: { [name]: [expect.any(String)] },
+      });
+    });
+
+    test.each([
+      'festivals(status: CLOSED)',
+      'festivals(sort: RECENT)',
+      'attractions(sort: END_DATE)',
+      'attractions(status: ENDED)',
+    ])('정해 둔 값이 아니면 BAD_USER_INPUT이다: %s', async (field) => {
+      const { errors } = await send(`{ ${field} { page } }`);
+      expect(errors[0].extensions.code).toBe('BAD_USER_INPUT');
     });
 
     test.each(['festivals', 'attractions'])(

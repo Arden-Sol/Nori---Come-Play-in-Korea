@@ -3,10 +3,15 @@ import { and, or } from '@prisma/orm-postgres/orm-client';
 import { db } from '#prisma/db.js';
 import { AppError } from '#errors';
 import { koreanDate } from '../sync/korean-date.js';
-import { festivalStatus } from './festival-status.js';
+import { FestivalStatus, festivalStatus } from './festival-status.js';
 import { categoryLabel, regionLabel } from './item-labels.js';
 import { type Item, type ItemPage, ItemType } from './item.model.js';
-import type { ListArgs } from './list-args.js';
+import {
+  type AttractionsArgs,
+  AttractionSort,
+  type FestivalsArgs,
+  FestivalSort,
+} from './list-args.js';
 import type { PageArgs } from './page-args.js';
 import { toVisitInfo } from './visit-info.js';
 
@@ -14,34 +19,36 @@ const LANGUAGE = 'en';
 
 @Injectable()
 export class ItemsService {
-  // 진행 중인 축제를 종료일이 가까운 순으로, 그다음 예정된 축제를 시작일이 가까운 순으로 돌려준다.
-  listFestivals(args: ListArgs, today = koreanDate()): Promise<ItemPage> {
-    const festivals = visibleItems([ItemType.FESTIVAL], args.search)
-      .where((place) => place.endDate.gte(today))
-      .orderBy([
-        (place, { fns }) =>
-          fns.raw`CASE WHEN ${place.startDate} > ${today}::date THEN 1 ELSE 0 END`
-            .returns('pg/int4@1')
-            .asc(),
-        (place, { fns }) =>
-          fns.raw`CASE WHEN ${place.startDate} > ${today}::date THEN ${place.startDate} ELSE ${place.endDate} END`
-            .returns('pg/date@1')
-            .asc(),
-        (place) => place.id.asc(),
-      ]);
-    return findPage(festivals, args, today);
+  listFestivals(args: FestivalsArgs, today = koreanDate()): Promise<ItemPage> {
+    const { search, region, status, from, to, sort } = args;
+    let festivals = whereStatus(
+      visibleItems([ItemType.FESTIVAL], search),
+      status,
+      today,
+    );
+    if (region) festivals = festivals.where({ regionCode: region });
+    // 기간이 하루라도 겹치면 된다.
+    if (from) festivals = festivals.where((place) => place.endDate.gte(from));
+    if (to) festivals = festivals.where((place) => place.startDate.lte(to));
+    return findPage(sortFestivals(festivals, sort, status, today), args, today);
   }
 
-  // 최근에 수정된 관광지부터 돌려준다.
-  listAttractions(args: ListArgs, today = koreanDate()): Promise<ItemPage> {
-    const attractions = visibleItems(
-      [ItemType.ATTRACTION],
-      args.search,
-    ).orderBy([
-      (place) => place.sourceModifiedAt.desc(),
-      (place) => place.id.asc(),
-    ]);
-    return findPage(attractions, args, today);
+  listAttractions(
+    args: AttractionsArgs,
+    today = koreanDate(),
+  ): Promise<ItemPage> {
+    const { search, region, category, sort } = args;
+    let attractions = visibleItems([ItemType.ATTRACTION], search);
+    if (region) attractions = attractions.where({ regionCode: region });
+    if (category) attractions = attractions.where({ category1: category });
+    const sorted =
+      sort === AttractionSort.NAME
+        ? sortByName(attractions)
+        : attractions.orderBy([
+            (place) => place.sourceModifiedAt.desc(),
+            (place) => place.id.asc(),
+          ]);
+    return findPage(sorted, args, today);
   }
 
   // 끝난 축제도 주소로 열 수 있다.
@@ -90,6 +97,71 @@ function visibleItems(types: ItemType[], search?: string | null) {
 // LIKE에서 특별한 뜻이 있는 기호를 글자 그대로 찾게 한다.
 function containsPattern(word: string): string {
   return `%${word.replace(/[\\%_]/g, '\\$&')}%`;
+}
+
+// festivalStatus와 같은 기준이다. 고르지 않으면 진행 중과 예정을 남긴다.
+function whereStatus(
+  festivals: Places,
+  status: FestivalStatus | null | undefined,
+  today: string,
+): Places {
+  switch (status) {
+    case FestivalStatus.ONGOING:
+      return festivals
+        .where((place) => place.startDate.lte(today))
+        .where((place) => place.endDate.gte(today));
+    case FestivalStatus.UPCOMING:
+      return festivals.where((place) => place.startDate.gt(today));
+    case FestivalStatus.ENDED:
+      return festivals.where((place) => place.endDate.lt(today));
+    default:
+      return festivals.where((place) => place.endDate.gte(today));
+  }
+}
+
+function sortFestivals(
+  festivals: Places,
+  sort: FestivalSort | null | undefined,
+  status: FestivalStatus | null | undefined,
+  today: string,
+) {
+  if (sort === FestivalSort.NAME) return sortByName(festivals);
+  // 종료된 축제는 최근에 끝난 것부터 보여준다.
+  if (status === FestivalStatus.ENDED) {
+    return festivals.orderBy([
+      (place) => place.endDate.desc(),
+      (place) => place.id.asc(),
+    ]);
+  }
+  if (sort === FestivalSort.END_DATE) {
+    return festivals.orderBy([
+      (place) => place.endDate.asc(),
+      (place) => place.id.asc(),
+    ]);
+  }
+  // 진행 중인 축제를 종료일이 가까운 순으로, 그다음 예정된 축제를 시작일이 가까운 순으로 놓는다.
+  return festivals.orderBy([
+    (place, { fns }) =>
+      fns.raw`CASE WHEN ${place.startDate} > ${today}::date THEN 1 ELSE 0 END`
+        .returns('pg/int4@1')
+        .asc(),
+    (place, { fns }) =>
+      fns.raw`CASE WHEN ${place.startDate} > ${today}::date THEN ${place.startDate} ELSE ${place.endDate} END`
+        .returns('pg/date@1')
+        .asc(),
+    (place) => place.id.asc(),
+  ]);
+}
+
+// Prisma는 여러 줄이 연결된 표의 칸으로 정렬하지 못해 영어 이름을 SQL로 읽는다.
+function sortByName(places: Places) {
+  return places.orderBy([
+    (place, { fns }) =>
+      fns.raw`(SELECT t."name" FROM "PlaceTranslation" t WHERE t."placeId" = ${place.id} AND t."language" = ${LANGUAGE})`
+        .returns('pg/text@1')
+        .asc(),
+    (place) => place.id.asc(),
+  ]);
 }
 
 function selectItem(places: Places) {
