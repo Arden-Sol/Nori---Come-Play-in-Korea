@@ -28,6 +28,7 @@ const FestivalsQuery = graphql(`
         ...ItemCard
       }
       totalPages
+      totalCount
     }
   }
 `);
@@ -79,6 +80,7 @@ export function Festivals({
       <h1 className={pageTitle}>Festivals</h1>
       <ItemList
         basePath="/festivals"
+        itemName="festival"
         searchParams={searchParams}
         selectFields={({ regions }) => [
           {

@@ -1,1 +1,5 @@
-export { ItemFilters, ItemFiltersSkeleton } from './ItemFilters';
+export {
+  ClearFiltersButton,
+  ItemFilters,
+  ItemFiltersSkeleton,
+} from './ItemFilters';

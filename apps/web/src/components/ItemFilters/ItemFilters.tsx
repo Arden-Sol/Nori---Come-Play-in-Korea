@@ -3,13 +3,18 @@
 import { useRouter } from 'next/navigation';
 import {
   type ChangeEvent,
+  createContext,
   type FormEvent,
+  type ReactNode,
   startTransition,
+  useContext,
   useId,
   useOptimistic,
+  useRef,
   useState,
 } from 'react';
 import {
+  hasFilters,
   isReversed,
   listHref,
   type ListFilters,
@@ -27,7 +32,11 @@ type ItemFiltersProps = {
   filters: ListFilters;
   selects: readonly SelectField[];
   hasDates: boolean;
+  // 조건에 맞는 목록. 이 안에서도 ClearFiltersButton을 쓸 수 있다.
+  children: ReactNode;
 };
+
+const ClearFiltersContext = createContext<() => void>(() => {});
 
 // 고른 조건을 주소에 담는다. 목록은 주소를 보고 서버에서 다시 그린다.
 export function ItemFilters({
@@ -35,9 +44,11 @@ export function ItemFilters({
   filters,
   selects,
   hasDates,
+  children,
 }: ItemFiltersProps) {
   const id = useId();
   const router = useRouter();
+  const searchArea = useRef<HTMLElement>(null);
   // 목록을 다시 불러오는 동안에도 방금 고른 값을 바로 보여준다.
   const [current, setCurrent] = useOptimistic(filters);
   const [search, setSearch] = useDraft(filters.q);
@@ -52,6 +63,19 @@ export function ItemFilters({
       setCurrent(next);
       router.push(listHref(basePath, next), { scroll: false });
     });
+  }
+
+  // 아직 적용하지 않은 입력값도 함께 지운다.
+  function clear() {
+    setSearch('');
+    setFrom('');
+    setTo('');
+    startTransition(() => {
+      setCurrent({});
+      router.push(basePath, { scroll: false });
+    });
+    // 누른 버튼이 사라지므로 키보드의 위치를 조건이 있는 곳으로 옮긴다.
+    searchArea.current?.focus({ preventScroll: true });
   }
 
   function applySearch(event: FormEvent) {
@@ -95,59 +119,76 @@ export function ItemFilters({
   }
 
   return (
-    <search className={styles.filters}>
-      <form onSubmit={applySearch} className={styles.search}>
-        <div className={styles.searchField}>
-          <label htmlFor={`${id}-q`} className={styles.label}>
-            Search by name or address
-          </label>
-          <input
-            id={`${id}-q`}
-            type="search"
-            name="q"
-            value={search}
-            maxLength={MAX_SEARCH_LENGTH}
-            onChange={(event) => setSearch(event.target.value)}
-            className={styles.control}
-          />
+    <ClearFiltersContext value={clear}>
+      <search ref={searchArea} tabIndex={-1} className={styles.filters}>
+        <form onSubmit={applySearch} className={styles.search}>
+          <div className={styles.searchField}>
+            <label htmlFor={`${id}-q`} className={styles.label}>
+              Search by name or address
+            </label>
+            <input
+              id={`${id}-q`}
+              type="search"
+              name="q"
+              value={search}
+              maxLength={MAX_SEARCH_LENGTH}
+              onChange={(event) => setSearch(event.target.value)}
+              className={styles.control}
+            />
+          </div>
+          <button type="submit" className={primaryButton}>
+            Search
+          </button>
+        </form>
+        <div className={styles.fields}>
+          {selects.filter(({ name }) => name !== 'sort').map(renderSelect)}
+          {hasDates &&
+            (
+              [
+                ['from', 'From', from],
+                ['to', 'To', to],
+              ] as const
+            ).map(([name, label, value]) => (
+              <div key={name}>
+                <label htmlFor={`${id}-${name}`} className={styles.label}>
+                  {label}
+                </label>
+                <input
+                  id={`${id}-${name}`}
+                  type="date"
+                  min={MIN_DATE}
+                  value={value}
+                  onChange={(event) => changeDate(event, name)}
+                  aria-invalid={hasDateError}
+                  aria-describedby={
+                    hasDateError ? `${id}-date-error` : undefined
+                  }
+                  className={styles.control}
+                />
+              </div>
+            ))}
+          {selects.filter(({ name }) => name === 'sort').map(renderSelect)}
         </div>
-        <button type="submit" className={primaryButton}>
-          Search
-        </button>
-      </form>
-      <div className={styles.fields}>
-        {selects.filter(({ name }) => name !== 'sort').map(renderSelect)}
-        {hasDates &&
-          (
-            [
-              ['from', 'From', from],
-              ['to', 'To', to],
-            ] as const
-          ).map(([name, label, value]) => (
-            <div key={name}>
-              <label htmlFor={`${id}-${name}`} className={styles.label}>
-                {label}
-              </label>
-              <input
-                id={`${id}-${name}`}
-                type="date"
-                min={MIN_DATE}
-                value={value}
-                onChange={(event) => changeDate(event, name)}
-                aria-invalid={hasDateError}
-                aria-describedby={hasDateError ? `${id}-date-error` : undefined}
-                className={styles.control}
-              />
-            </div>
-          ))}
-        {selects.filter(({ name }) => name === 'sort').map(renderSelect)}
-      </div>
-      {hasDateError && (
-        <p id={`${id}-date-error`} role="alert" className={styles.error}>
-          The end date is before the start date. Please choose a later end date.
-        </p>
-      )}
-    </search>
+        {hasDateError && (
+          <p id={`${id}-date-error`} role="alert" className={styles.error}>
+            The end date is before the start date. Please choose a later end
+            date.
+          </p>
+        )}
+        {hasFilters(current) && <ClearFiltersButton />}
+      </search>
+      {children}
+    </ClearFiltersContext>
+  );
+}
+
+// 조건을 모두 지운다. ItemFilters 안에서만 쓴다.
+export function ClearFiltersButton() {
+  const clear = useContext(ClearFiltersContext);
+  return (
+    <button type="button" onClick={clear} className={styles.clear}>
+      Clear all
+    </button>
   );
 }
 

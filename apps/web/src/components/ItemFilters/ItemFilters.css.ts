@@ -48,6 +48,19 @@ export const control = style({
   },
 });
 
+export const clear = style({
+  alignSelf: 'flex-start',
+  minHeight: theme.size.touch,
+  paddingInline: theme.space[16],
+  border: `1px solid ${theme.color.inputBorder}`,
+  borderRadius: theme.space[8],
+  background: theme.color.background,
+  color: theme.color.celadonDark,
+  fontWeight: 600,
+  cursor: 'pointer',
+  selectors: { '&:hover': { background: theme.color.celadonLight } },
+});
+
 export const error = style({ color: theme.color.error, fontSize: '14px' });
 
 export const skeleton = style({

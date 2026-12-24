@@ -1,9 +1,14 @@
 import Link from 'next/link';
 import { type ComponentProps, Suspense } from 'react';
-import { ItemFilters, ItemFiltersSkeleton } from '@/components/ItemFilters';
+import {
+  ClearFiltersButton,
+  ItemFilters,
+  ItemFiltersSkeleton,
+} from '@/components/ItemFilters';
 import { ItemGrid, ItemGridSkeleton } from '@/components/ItemGrid';
 import { Pagination } from '@/components/Pagination';
 import {
+  hasFilters,
   type ListFilters,
   listHref,
   readFilters,
@@ -12,14 +17,20 @@ import {
 import { parsePage } from '@/lib/parse-page';
 import { notice, noticeLink } from '@/styles/common.css';
 import { findFilterOptions } from './find-filter-options';
+import * as styles from './ItemList.css';
 
 const PAGE_SIZE = 24;
 
-type ItemPage = ComponentProps<typeof ItemGrid> & { totalPages: number };
+type ItemPage = ComponentProps<typeof ItemGrid> & {
+  totalPages: number;
+  totalCount: number;
+};
 type FilterOptions = Awaited<ReturnType<typeof findFilterOptions>>;
 
 type ItemListProps = {
   basePath: string;
+  // 건수와 안내에 쓰는 이름. 여럿이면 s를 붙인다.
+  itemName: 'festival' | 'attraction';
   searchParams: Promise<Record<string, string | string[] | undefined>>;
   selectFields: (options: FilterOptions) => SelectField[];
   hasDates?: boolean;
@@ -34,7 +45,7 @@ export function ItemList(props: ItemListProps) {
         <>
           {/* 두 목록 모두 고르는 칸이 셋이고, 축제에는 날짜 칸이 둘 더 있다. */}
           <ItemFiltersSkeleton fieldCount={props.hasDates ? 5 : 3} />
-          <ItemGridSkeleton count={PAGE_SIZE} />
+          <PageItemsSkeleton />
         </>
       }
     >
@@ -45,6 +56,7 @@ export function ItemList(props: ItemListProps) {
 
 async function FilteredItems({
   basePath,
+  itemName,
   searchParams,
   selectFields,
   hasDates = false,
@@ -59,38 +71,49 @@ async function FilteredItems({
   const filters = readFilters(params, selects, hasDates);
   // key가 바뀌어야 조건이나 페이지를 바꿀 때도 불러오는 중의 틀이 보인다.
   return (
-    <>
-      <ItemFilters
-        basePath={basePath}
-        filters={filters}
-        selects={selects}
-        hasDates={hasDates}
-      />
+    <ItemFilters
+      basePath={basePath}
+      filters={filters}
+      selects={selects}
+      hasDates={hasDates}
+    >
       <Suspense
         key={listHref(basePath, filters, page)}
-        fallback={<ItemGridSkeleton count={PAGE_SIZE} />}
+        fallback={<PageItemsSkeleton />}
       >
         <PageItems
           basePath={basePath}
+          itemName={itemName}
           loadPage={loadPage}
           filters={filters}
           page={page}
         />
       </Suspense>
-    </>
+    </ItemFilters>
   );
 }
 
 async function PageItems({
   basePath,
+  itemName,
   loadPage,
   filters,
   page,
-}: Pick<ItemListProps, 'basePath' | 'loadPage'> & {
+}: Pick<ItemListProps, 'basePath' | 'itemName' | 'loadPage'> & {
   filters: ListFilters;
   page: number;
 }) {
-  const { items, totalPages } = await loadPage(page, filters);
+  const { items, totalPages, totalCount } = await loadPage(page, filters);
+
+  if (totalCount === 0 && hasFilters(filters)) {
+    return (
+      <div className={notice}>
+        <output>No {itemName}s match your search and filters.</output>
+        <p>Try a different word, or clear everything and start again.</p>
+        <ClearFiltersButton />
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -107,12 +130,25 @@ async function PageItems({
 
   return (
     <>
+      <output>
+        {totalCount.toLocaleString('en-US')} {itemName}
+        {totalCount === 1 ? '' : 's'}
+      </output>
       <ItemGrid items={items} />
       <Pagination
         page={page}
         totalPages={totalPages}
         hrefOf={(number) => listHref(basePath, filters, number)}
       />
+    </>
+  );
+}
+
+function PageItemsSkeleton() {
+  return (
+    <>
+      <div className={styles.countSkeleton} aria-hidden="true" />
+      <ItemGridSkeleton count={PAGE_SIZE} />
     </>
   );
 }

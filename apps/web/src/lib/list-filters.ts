@@ -54,6 +54,10 @@ export function readFilters(
   return filters;
 }
 
+export function hasFilters(filters: ListFilters): boolean {
+  return FILTER_NAMES.some((name) => filters[name]);
+}
+
 export function isReversed(from?: string, to?: string): boolean {
   return Boolean(from && to && to < from);
 }

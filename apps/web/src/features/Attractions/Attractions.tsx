@@ -24,6 +24,7 @@ const AttractionsQuery = graphql(`
         ...ItemCard
       }
       totalPages
+      totalCount
     }
   }
 `);
@@ -61,6 +62,7 @@ export function Attractions({
       <h1 className={pageTitle}>Attractions</h1>
       <ItemList
         basePath="/attractions"
+        itemName="attraction"
         searchParams={searchParams}
         selectFields={({ regions, categories }) => [
           {
