@@ -10,6 +10,8 @@ const config: CodegenConfig = {
       preset: 'client',
       config: {
         useTypeImports: true,
+        // 응답은 JSON이라 시각이 글자로 온다.
+        scalars: { DateTime: 'string' },
       },
     },
   },

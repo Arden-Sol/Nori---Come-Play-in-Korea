@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { ItemName } from '@/components/ItemName';
 import { ItemPhoto } from '@/components/ItemPhoto';
 import { PhotoCredit } from '@/components/PhotoCredit';
+import { RatingSummary } from '@/components/RatingSummary';
 import { formatPeriod } from '@/lib/format-period';
 import { naverMapUrl } from '@/lib/naver-map';
 import {
@@ -12,6 +13,7 @@ import {
   sectionTitle,
   subText,
 } from '@/styles/common.css';
+import { Comments } from './Comments';
 import { findItem } from './find-item';
 import * as styles from './ItemDetail.css';
 import { ItemDetailSkeleton } from './ItemDetailSkeleton';
@@ -60,6 +62,16 @@ async function ItemContent({ params, searchParams }: ItemDetailProps) {
             {formatPeriod(item.startDate, item.endDate)}
           </p>
         )}
+        <p>
+          {item.averageRating === null ? (
+            'No comments yet'
+          ) : (
+            <RatingSummary
+              averageRating={item.averageRating}
+              commentCount={item.commentCount}
+            />
+          )}
+        </p>
       </header>
 
       <div className={styles.photos}>
@@ -82,6 +94,8 @@ async function ItemContent({ params, searchParams }: ItemDetailProps) {
       />
 
       <NearbyPlaces itemId={item.id} searchParams={searchParams} />
+
+      <Comments itemId={item.id} />
 
       {morePhotos.length > 0 && (
         <section className={styles.section}>

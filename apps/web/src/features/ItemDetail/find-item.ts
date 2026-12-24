@@ -25,6 +25,8 @@ const ItemDetailQuery = graphql(`
         text
       }
       homepageUrl
+      averageRating
+      commentCount
     }
   }
 `);
