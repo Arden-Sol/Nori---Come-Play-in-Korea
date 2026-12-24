@@ -179,7 +179,9 @@ describe('번역', () => {
         visitInfo: { ...itemAnswer.visitInfo, fee: '30,000 won' },
       },
     ],
-  ])('%s의 숫자가 원문과 다르면 그곳만 뺀다', async (_name, answer) => {
+    ['시·도 이름', { ...itemAnswer, address: '161 Sajik-ro, Jongno-gu' }],
+    ['섞인 한글', { ...itemAnswer, description: 'A palace of Jo선.' }],
+  ])('%s이(가) 틀리면 그곳만 뺀다', async (_name, answer) => {
     reply([answer, { ...cafeAnswer, description: null, visitInfo: null }]);
     const result = await service.translateItems([
       item,

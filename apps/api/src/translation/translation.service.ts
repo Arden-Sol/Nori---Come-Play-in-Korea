@@ -2,7 +2,9 @@ import { GoogleGenAI } from '@google/genai';
 import { Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
 import { config } from '#config';
+import { findMixedWords } from './mixed-word-check.js';
 import { findMissingNumbers } from './number-check.js';
+import { hasRegionName } from './region-name.js';
 import {
   TranslationError,
   TranslationLimitError,
@@ -168,10 +170,10 @@ export class TranslationService {
       if (found.length !== 1) continue;
       const translation = matchSource(source, found[0]);
       if (!translation) continue;
-      const missing = findWrongNumbers(source, translation);
-      if (missing.length > 0) {
+      const problems = findProblems(source, translation);
+      if (problems.length > 0) {
         this.logger.warn(
-          `${source.id} ${source.nameKo} 번역에 원문의 숫자가 없습니다: ${missing.join(', ')}`,
+          `${source.id} ${source.nameKo} 번역이 틀렸습니다. ${problems.join(', ')}`,
         );
         continue;
       }
@@ -208,13 +210,28 @@ function matchSource(
   };
 }
 
-// 시간이나 요금, 주소가 틀리면 방문객이 헛걸음하므로 숫자가 원문과 같은지 본다.
-function findWrongNumbers(source: ItemSource, english: Translation): string[] {
+// 시험 번역에서 자주 틀린 것을 찾는다.
+function findProblems(source: ItemSource, english: Translation): string[] {
+  const address = source.addressKo ?? '';
+  const visitInfo = Object.entries(english.visitInfo ?? {}).map(
+    ([key, text]) => [source.visitInfoKo?.[key] ?? '', text] as const,
+  );
+  // 시간이나 요금, 주소가 틀리면 방문객이 헛걸음한다.
+  const numbers = [
+    [address, english.address ?? ''] as const,
+    ...visitInfo,
+  ].flatMap(([korean, text]) => findMissingNumbers(korean, text));
+  const words = [
+    [source.descriptionKo ?? '', english.description ?? ''] as const,
+    ...visitInfo,
+  ].flatMap(([korean, text]) => findMixedWords(korean, text));
+
   return [
-    ...findMissingNumbers(source.addressKo ?? '', english.address ?? ''),
-    ...Object.entries(english.visitInfo ?? {}).flatMap(([key, text]) =>
-      findMissingNumbers(source.visitInfoKo?.[key] ?? '', text),
-    ),
+    ...numbers.map((number) => `빠진 숫자: ${number}`),
+    ...words.map((word) => `한글이 섞인 말: ${word}`),
+    ...(hasRegionName(address, english.address ?? '')
+      ? []
+      : [`시·도 이름: ${english.address}`]),
   ];
 }
 
