@@ -111,23 +111,32 @@ describe('TourAPI', () => {
       });
     });
 
-    test('축제의 시작일과 종료일을 받는다', async () => {
+    test('축제의 장소 정보와 기간을 함께 받는다', async () => {
       reply(
         success([
           {
-            contentid: '1',
+            ...place,
+            contenttypeid: '15',
+            showflag: undefined,
             eventstartdate: '20261224',
             eventenddate: '20270103',
           },
         ]),
       );
 
-      const { items } = await service.listFestivalPeriods({
+      const { items } = await service.listFestivals({
         ...PAGE,
         startDate: '2026-12-24',
       });
-      expect(items).toEqual([
-        { id: 1, startDate: '2026-12-24', endDate: '2027-01-03' },
+      expect(items).toMatchObject([
+        {
+          id: 126508,
+          type: 'FESTIVAL',
+          name: '경복궁',
+          isHidden: false,
+          startDate: '2026-12-24',
+          endDate: '2027-01-03',
+        },
       ]);
       expect(requestedUrl().searchParams.get('eventStartDate')).toBe(
         '20261224',

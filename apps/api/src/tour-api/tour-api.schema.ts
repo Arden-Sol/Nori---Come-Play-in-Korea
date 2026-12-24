@@ -48,28 +48,29 @@ const dateTime = z.coerce
 
 const contentId = z.coerce.number().int().positive();
 
-export const placeSchema = z
-  .object({
-    contentid: contentId,
-    contenttypeid: z.coerce
-      .string()
-      .pipe(z.enum(Object.keys(TYPE_BY_CONTENT_TYPE_ID) as ['12'])),
-    title: requiredText,
-    addr1: optionalText,
-    addr2: optionalText,
-    mapx: coordinate,
-    mapy: coordinate,
-    lDongRegnCd: optionalText,
-    lDongSignguCd: optionalText,
-    lclsSystm1: optionalText,
-    lclsSystm2: optionalText,
-    lclsSystm3: optionalText,
-    firstimage: optionalText,
-    cpyrhtDivCd: optionalText,
-    modifiedtime: dateTime,
-    showflag: optionalText,
-  })
-  .transform((item) => ({
+const placeItemSchema = z.object({
+  contentid: contentId,
+  contenttypeid: z.coerce
+    .string()
+    .pipe(z.enum(Object.keys(TYPE_BY_CONTENT_TYPE_ID) as ['12'])),
+  title: requiredText,
+  addr1: optionalText,
+  addr2: optionalText,
+  mapx: coordinate,
+  mapy: coordinate,
+  lDongRegnCd: optionalText,
+  lDongSignguCd: optionalText,
+  lclsSystm1: optionalText,
+  lclsSystm2: optionalText,
+  lclsSystm3: optionalText,
+  firstimage: optionalText,
+  cpyrhtDivCd: optionalText,
+  modifiedtime: dateTime,
+  showflag: optionalText,
+});
+
+function toPlace(item: z.output<typeof placeItemSchema>) {
+  return {
     id: item.contentid,
     type: TYPE_BY_CONTENT_TYPE_ID[item.contenttypeid] as TourPlaceType,
     name: item.title,
@@ -85,12 +86,16 @@ export const placeSchema = z
     imageCopyright: item.cpyrhtDivCd,
     modifiedAt: item.modifiedtime,
     isHidden: item.showflag === '0',
-  }));
+  };
+}
 
-export const festivalPeriodSchema = z
-  .object({ contentid: contentId, eventstartdate: date, eventenddate: date })
+export const placeSchema = placeItemSchema.transform(toPlace);
+
+// 축제 조회는 화면에 보이는 축제만 주고, 장소 정보와 기간이 함께 들어 있다.
+export const festivalSchema = placeItemSchema
+  .extend({ eventstartdate: date, eventenddate: date })
   .transform((item) => ({
-    id: item.contentid,
+    ...toPlace(item),
     startDate: item.eventstartdate,
     endDate: item.eventenddate,
   }));
@@ -145,7 +150,7 @@ export const imageSchema = z
   }));
 
 export type TourPlace = z.output<typeof placeSchema>;
-export type FestivalPeriod = z.output<typeof festivalPeriodSchema>;
+export type TourFestival = z.output<typeof festivalSchema>;
 
 // 결과가 없으면 items가 목록이 아니라 빈 글자로 온다.
 export const bodySchema = z.object({

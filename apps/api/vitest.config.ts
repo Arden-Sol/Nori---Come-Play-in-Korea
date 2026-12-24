@@ -23,5 +23,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['test/unit/**/*.test.ts', 'test/integration/**/*.test.ts'],
+    // 통합 테스트는 같은 DB를 쓰므로 파일을 차례로 실행한다.
+    fileParallelism: false,
   },
 });

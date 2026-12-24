@@ -8,7 +8,7 @@ import {
   commonSchema,
   CONTENT_TYPE_ID,
   festivalIntroSchema,
-  festivalPeriodSchema,
+  festivalSchema,
   imageSchema,
   infoSchema,
   placeSchema,
@@ -57,8 +57,9 @@ export class TourApiService {
     });
   }
 
-  listFestivalPeriods({ startDate, ...page }: Page & { startDate: string }) {
-    return this.call('searchFestival2', festivalPeriodSchema, {
+  // startDate에 진행 중이거나 그 뒤에 시작하는 축제를 받는다.
+  listFestivals({ startDate, ...page }: Page & { startDate: string }) {
+    return this.call('searchFestival2', festivalSchema, {
       ...page,
       eventStartDate: startDate.replaceAll('-', ''),
     });
