@@ -103,10 +103,25 @@ model SyncRun {
   errorMessage    String?
 }
 
-// 처음부터 있던 예제다. 로그인 작업에서 docs/database.md의 표로 바꾼다.
 model User {
-  id       Int    @id @default(autoincrement())
-  name     String
-  email    String
-  password String
+  id        Int       @id @default(autoincrement())
+  // Google 계정 식별값. 회원은 이메일이 아니라 이 값으로 구분한다.
+  googleSub String    @unique
+  name      String
+  email     String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @default(now()) @onUpdate(now())
+  sessions  Session[]
+}
+
+model Session {
+  id        Int      @id @default(autoincrement())
+  // 쿠키로 보낸 토큰의 해시. 원본은 저장하지 않는다.
+  tokenHash String   @unique
+  userId    Int
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
