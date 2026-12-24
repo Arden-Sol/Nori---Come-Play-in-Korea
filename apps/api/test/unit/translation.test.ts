@@ -1,6 +1,7 @@
 import { inspect } from 'node:util';
 import { Logger } from '@nestjs/common';
 import { config } from '#config';
+import { Glossary } from '#src/translation/glossary.js';
 import {
   TranslationError,
   TranslationLimitError,
@@ -188,6 +189,56 @@ describe('번역', () => {
       { ...cafe, descriptionKo: null, visitInfoKo: null },
     ]);
     expect([...result.keys()]).toEqual([2]);
+  });
+
+  describe('번역 사전', () => {
+    const glossary = new Glossary(
+      [
+        {
+          ...palace,
+          type: 'ATTRACTION',
+          latitude: 37.5,
+          longitude: 127,
+          regionCode: '11',
+        },
+      ],
+      [
+        {
+          type: 'ATTRACTION',
+          title: 'Official Palace (경복궁)',
+          address: '161 Sajig-ro, Jongno-gu, Seoul',
+          latitude: 37.5,
+          longitude: 127,
+          regionCode: '11',
+          modifiedAt: new Date('2026-01-01'),
+        },
+      ],
+    );
+    const address = '161 Sajig-ro (Sejongno), Jongno-gu, Seoul';
+
+    test('장소에 나오는 공식 철자를 함께 보내고, 공식 이름을 그대로 쓴다', async () => {
+      reply([{ ...palaceAnswer, address }, cafeAnswer]);
+      const result = await service.translatePlaces([palace, cafe], glossary);
+      const [sentPalace, sentCafe] = JSON.parse(
+        (await sentBody()).input as string,
+      );
+      expect(sentPalace.glossary).toEqual({
+        경복궁: 'Official Palace',
+        사직로: 'Sajig-ro',
+        종로구: 'Jongno-gu',
+      });
+      expect(sentCafe).not.toHaveProperty('glossary');
+      expect(result.get(126508)).toMatchObject({
+        name: 'Official Palace',
+        address,
+      });
+    });
+
+    test('주소에 공식 철자를 쓰지 않으면 그곳만 뺀다', async () => {
+      reply([palaceAnswer, cafeAnswer]);
+      const result = await service.translatePlaces([palace, cafe], glossary);
+      expect([...result.keys()]).toEqual([2]);
+    });
   });
 
   test.each([

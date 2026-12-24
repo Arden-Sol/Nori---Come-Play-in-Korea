@@ -7,6 +7,7 @@ import {
   bodySchema,
   commonSchema,
   CONTENT_TYPE_ID,
+  englishPlaceSchema,
   festivalIntroSchema,
   festivalSchema,
   imageSchema,
@@ -14,7 +15,9 @@ import {
   placeSchema,
 } from './tour-api.schema.js';
 
-const BASE_URL = 'https://apis.data.go.kr/B551011/KorService2';
+const BASE_URL = 'https://apis.data.go.kr/B551011';
+const KOREAN_SERVICE = 'KorService2';
+const ENGLISH_SERVICE = 'EngService2';
 const TIMEOUT_MS = 60_000;
 
 const SUCCESS = '0000';
@@ -56,6 +59,16 @@ export class TourApiService {
       showflag: isHidden === undefined ? undefined : isHidden ? 0 : 1,
     });
     return separateWithoutId(response);
+  }
+
+  // 영문 서비스의 장소 목록. 번호가 국문과 달라 이름과 위치로 짝을 맞춘다.
+  listEnglishPlaces(page: Page) {
+    return this.call(
+      'areaBasedSyncList2',
+      englishPlaceSchema,
+      { ...page, showflag: 1 },
+      ENGLISH_SERVICE,
+    );
   }
 
   // startDate에 진행 중이거나 그 뒤에 시작하는 축제를 받는다.
@@ -112,8 +125,9 @@ export class TourApiService {
     operation: string,
     itemSchema: T,
     params: Params,
+    service = KOREAN_SERVICE,
   ): Promise<{ items: z.output<T>[]; totalCount: number }> {
-    const { status, text } = await this.request(operation, params);
+    const { status, text } = await this.request(service, operation, params);
     const envelope = envelopeSchema.safeParse(parseJson(text));
     const header = envelope.data?.response.header;
 
@@ -150,7 +164,7 @@ export class TourApiService {
     return body.data;
   }
 
-  private async request(operation: string, params: Params) {
+  private async request(service: string, operation: string, params: Params) {
     const key = config.TOUR_API_KEY;
     if (!key) {
       throw new TourApiError(operation, 'TOUR_API_KEY가 없습니다.');
@@ -169,7 +183,7 @@ export class TourApiService {
 
     try {
       const response = await fetch(
-        `${BASE_URL}/${operation}?serviceKey=${serviceKey}&${query}`,
+        `${BASE_URL}/${service}/${operation}?serviceKey=${serviceKey}&${query}`,
         { signal: AbortSignal.timeout(TIMEOUT_MS) },
       );
       return { status: response.status, text: await response.text() };

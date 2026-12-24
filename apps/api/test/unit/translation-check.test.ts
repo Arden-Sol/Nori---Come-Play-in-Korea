@@ -5,11 +5,11 @@ describe('주소의 시·도 이름 검사', () => {
   test.each([
     [
       '전남광주통합특별시 동구 서석로 89',
-      '89 Seoseok-ro, Dong-gu, Jeonnam-Gwangju',
+      '89 Seoseok-ro, Dong-gu, Jeonnam-Gwangju Special Metropolitan City',
     ],
     [
       '강원특별자치도 태백시 연화산길 155',
-      '155 Yeonhwasan-gil, Taebaek-si, Gangwon State',
+      '155 Yeonhwasan-gil, Taebaek-si, Gangwon-do',
     ],
     [
       '부산광역시 해운대구 센텀서로 20 앞',

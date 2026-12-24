@@ -1,6 +1,8 @@
 import { setTimeout } from 'node:timers/promises';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { db } from '#prisma/db.js';
+import { TourApiError } from '../tour-api/tour-api.error.js';
+import type { Glossary } from '../translation/glossary.js';
 import {
   TranslationError,
   TranslationLimitError,
@@ -12,6 +14,7 @@ import {
   type Translations,
   TranslationService,
 } from '../translation/translation.service.js';
+import { GlossaryLoadService } from './glossary-load.service.js';
 import { sortByPriority } from './item-priority.js';
 
 const LANGUAGE = 'en';
@@ -47,6 +50,8 @@ export class TranslationLoadService {
   constructor(
     @Inject(TranslationService)
     private readonly translation: TranslationService,
+    @Inject(GlossaryLoadService)
+    private readonly glossaryLoad: GlossaryLoadService,
   ) {}
 
   // 상세 정보를 받은 축제와 관광지의 이름, 주소, 설명, 방문 정보를 번역한다.
@@ -69,8 +74,8 @@ export class TranslationLoadService {
       (item) =>
         item.detailModifiedAt?.getTime() === item.sourceModifiedAt.getTime(),
     );
-    return this.translate(sortByPriority(ready), ITEM_BATCH_SIZE, (sources) =>
-      this.translation.translateItems(sources),
+    return this.translate(sortByPriority(ready), ITEM_BATCH_SIZE, (...args) =>
+      this.translation.translateItems(...args),
     );
   }
 
@@ -81,8 +86,8 @@ export class TranslationLoadService {
       .select('id', 'sourceHash', 'translationFailures')
       .orderBy((place) => place.sourceModifiedAt.desc())
       .all();
-    return this.translate(places, PLACE_BATCH_SIZE, (sources) =>
-      this.translation.translatePlaces(sources),
+    return this.translate(places, PLACE_BATCH_SIZE, (...args) =>
+      this.translation.translatePlaces(...args),
     );
   }
 
@@ -93,7 +98,7 @@ export class TranslationLoadService {
       translationFailures: number;
     }[],
     batchSize: number,
-    request: (sources: Source[]) => Promise<Translations>,
+    request: (sources: Source[], glossary: Glossary) => Promise<Translations>,
   ): Promise<TranslateResult> {
     const translatedHashes = new Map(
       (
@@ -117,6 +122,18 @@ export class TranslationLoadService {
       excluded: outdated.length - targetIds.length,
       stopReason: null,
     };
+    if (targetIds.length === 0) return result;
+
+    let glossary: Glossary;
+    try {
+      glossary = await this.glossaryLoad.load();
+    } catch (error) {
+      if (!(error instanceof TourApiError)) throw error;
+      // 공식 철자를 모르고 번역하면 나중에 다시 해야 한다.
+      result.stopReason = `번역 사전을 받지 못했습니다. ${error.message}`;
+      return result;
+    }
+
     const batches: number[][] = [];
     for (let start = 0; start < targetIds.length; start += batchSize) {
       batches.push(targetIds.slice(start, start + batchSize));
@@ -132,7 +149,7 @@ export class TranslationLoadService {
       const sources = await findSources(ids);
       let translations: Translations;
       try {
-        translations = await request(sources);
+        translations = await request(sources, glossary);
         errors = 0;
       } catch (error) {
         // 보내지 못한 것은 장소의 잘못이 아니므로 실패 횟수에 넣지 않는다.

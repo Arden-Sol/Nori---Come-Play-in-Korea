@@ -59,6 +59,29 @@ describe('TourAPI', () => {
   });
 
   describe('정상 응답', () => {
+    test('영문 서비스의 장소 목록을 받는다', async () => {
+      const title = 'Gyeongbokgung Palace (경복궁)';
+      reply(
+        success([
+          { ...place, contenttypeid: '76', title, addr1: '161 Sajik-ro' },
+          { ...place, contenttypeid: '77', title: 'Terminal', addr1: '' },
+        ]),
+      );
+      const { items } = await service.listEnglishPlaces(PAGE);
+      expect(requestedUrl().pathname).toBe(
+        '/B551011/EngService2/areaBasedSyncList2',
+      );
+      expect(items).toMatchObject([
+        {
+          type: 'ATTRACTION',
+          title,
+          address: '161 Sajik-ro',
+          regionCode: '11',
+        },
+        { type: null, address: null },
+      ]);
+    });
+
     test('장소 목록을 서비스에서 쓰는 모양으로 바꾼다', async () => {
       reply(success([place], 52145));
 

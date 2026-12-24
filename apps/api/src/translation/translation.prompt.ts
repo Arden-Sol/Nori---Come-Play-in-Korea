@@ -10,6 +10,10 @@ Rules
 - Copy every number, date and time exactly. "이하" means "or under" and "이상" means "or over", for example "만 18세 이하 및 만 65세 이상 외국인" -> "foreigners aged 18 or under, or 65 or over".
 - Before you answer, check every romanized word against the Korean, syllable by syllable, and fix wrong or missing letters.
 
+glossary
+- A place may have a glossary of official English spellings. Whenever a glossary word appears in that place's text or address, write its English spelling exactly as given, even if it breaks the rules below.
+- The glossary is only for reference. Do not translate it or return it.
+
 Romanization
 - Use the Revised Romanization of Korean. Read every syllable exactly as it is written, one by one. Never replace a name with a similar, more famous one: "남선" is "Namseon", not "Namsan"; "광산동" is "Gwangsan-dong".
 - Do not translate the meaning of a proper noun.

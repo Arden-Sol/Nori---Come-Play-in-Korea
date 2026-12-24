@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 import { config } from '#config';
 import { db } from '#prisma/db.js';
 import { TranslationError } from '../translation/translation.error.js';
+import { GlossaryLoadService } from '../sync/glossary-load.service.js';
 import {
   ITEM_BATCH_SIZE,
   type ItemSource,
@@ -149,6 +150,7 @@ function writeReport(
 
 await runScript(async (app, logger) => {
   const translation = app.get(TranslationService, { strict: false });
+  const glossary = await app.get(GlossaryLoadService, { strict: false }).load();
   const all = await db.orm.public.Place.where({ isHidden: false })
     .select('id', 'type', 'detailModifiedAt')
     .all();
@@ -163,10 +165,10 @@ await runScript(async (app, logger) => {
   );
 
   const placeResult = await translateAll(places, PLACE_BATCH_SIZE, (batch) =>
-    translation.translatePlaces(batch),
+    translation.translatePlaces(batch, glossary),
   );
   const itemResult = await translateAll(items, ITEM_BATCH_SIZE, (batch) =>
-    translation.translateItems(batch),
+    translation.translateItems(batch, glossary),
   );
 
   await mkdir('.tmp', { recursive: true });

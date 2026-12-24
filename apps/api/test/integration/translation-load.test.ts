@@ -1,6 +1,9 @@
 import { Logger } from '@nestjs/common';
 import { hashSource } from '#src/sync/source-hash.js';
+import type { GlossaryLoadService } from '#src/sync/glossary-load.service.js';
 import { TranslationLoadService } from '#src/sync/translation-load.service.js';
+import { TourApiLimitError } from '#src/tour-api/tour-api.error.js';
+import { Glossary } from '#src/translation/glossary.js';
 import {
   TranslationError,
   TranslationLimitError,
@@ -20,6 +23,8 @@ const gemini = {
   translateItems: vi.fn<TranslationService['translateItems']>(),
   translatePlaces: vi.fn<TranslationService['translatePlaces']>(),
 };
+const glossary = new Glossary([], []);
+const glossaryLoad = { load: vi.fn<GlossaryLoadService['load']>() };
 const waits: number[] = [];
 class TestService extends TranslationLoadService {
   protected override wait(ms: number) {
@@ -27,7 +32,10 @@ class TestService extends TranslationLoadService {
     return Promise.resolve();
   }
 }
-const service = new TestService(gemini as unknown as TranslationService);
+const service = new TestService(
+  gemini as unknown as TranslationService,
+  glossaryLoad as unknown as GlossaryLoadService,
+);
 
 const english = (id: number): Translation => ({
   name: `Place ${id}`,
@@ -81,7 +89,9 @@ const createPlaces = (count: number) =>
 const find = async (id: number) => (await Place.first({ id }))!;
 const findTranslation = (placeId: number) =>
   PlaceTranslation.first({ placeId });
-const sentIds = (mock: { mock: { calls: [readonly PlaceSource[]][] } }) =>
+const sentIds = (mock: {
+  mock: { calls: [readonly PlaceSource[], ...unknown[]][] };
+}) =>
   mock.mock.calls.map(([sources]) =>
     sources.map(({ id }) => id).toSorted((a, b) => a - b),
   );
@@ -102,6 +112,7 @@ describe('번역 저장', () => {
     waits.length = 0;
     warn.mockReset().mockImplementation(() => {});
     vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    glossaryLoad.load.mockReset().mockResolvedValue(glossary);
     gemini.translatePlaces.mockReset().mockImplementation(translateExcept());
     gemini.translateItems.mockReset().mockImplementation(translateExcept());
   });
@@ -126,6 +137,36 @@ describe('번역 저장', () => {
       nameKo: '장소 1',
       addressKo: '주소 1',
     });
+  });
+
+  test('번역할 때 사전을 한 번 받아 함께 넘긴다', async () => {
+    await createPlaces(120);
+    await service.translatePlaces();
+    expect(glossaryLoad.load).toHaveBeenCalledTimes(1);
+    for (const [, sent] of gemini.translatePlaces.mock.calls) {
+      expect(sent).toBe(glossary);
+    }
+
+    // 번역할 것이 없으면 사전도 받지 않는다.
+    await service.translatePlaces();
+    expect(glossaryLoad.load).toHaveBeenCalledTimes(1);
+  });
+
+  test('사전을 받지 못하면 번역하지 않고, 실패 횟수도 늘리지 않는다', async () => {
+    await createPlace(1);
+    glossaryLoad.load.mockRejectedValue(
+      new TourApiLimitError('areaBasedSyncList2'),
+    );
+    const { targetCount, translated, failed, stopReason } =
+      await service.translatePlaces();
+    expect({ targetCount, translated, failed }).toEqual({
+      targetCount: 1,
+      translated: 0,
+      failed: 0,
+    });
+    expect(stopReason).toContain('번역 사전');
+    expect(gemini.translatePlaces).not.toHaveBeenCalled();
+    expect((await find(1)).translationFailures).toBe(0);
   });
 
   test('아이템은 설명과 방문 정보를 함께 보내고 저장한다', async () => {

@@ -2,9 +2,10 @@ import { GoogleGenAI } from '@google/genai';
 import { Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
 import { config } from '#config';
+import { EMPTY_GLOSSARY, type Glossary } from './glossary.js';
 import { findMixedWords } from './mixed-word-check.js';
 import { findMissingNumbers } from './number-check.js';
-import { hasRegionName } from './region-name.js';
+import { hasRegionName, hasSpelling } from './region-name.js';
 import {
   TranslationError,
   TranslationLimitError,
@@ -61,7 +62,10 @@ export class TranslationService {
   private readonly logger = new Logger(TranslationService.name);
 
   // 이름과 주소를 번역한다.
-  translatePlaces(places: readonly PlaceSource[]): Promise<Translations> {
+  translatePlaces(
+    places: readonly PlaceSource[],
+    glossary = EMPTY_GLOSSARY,
+  ): Promise<Translations> {
     return this.translate(
       places.map(({ id, nameKo, addressKo }) => ({
         id,
@@ -73,33 +77,51 @@ export class TranslationService {
       PLACE_PROMPT,
       PLACE_FORMAT,
       ({ id, nameKo, addressKo }) => ({ id, name: nameKo, address: addressKo }),
+      glossary,
     );
   }
 
   // 이름, 주소, 설명, 방문 정보를 번역한다.
-  translateItems(items: readonly ItemSource[]): Promise<Translations> {
-    return this.translate(items, ITEM_PROMPT, ITEM_FORMAT, (item) => ({
-      id: item.id,
-      name: item.nameKo,
-      address: item.addressKo,
-      description: item.descriptionKo,
-      visitInfo: item.visitInfoKo,
-    }));
+  translateItems(
+    items: readonly ItemSource[],
+    glossary = EMPTY_GLOSSARY,
+  ): Promise<Translations> {
+    return this.translate(
+      items,
+      ITEM_PROMPT,
+      ITEM_FORMAT,
+      (item) => ({
+        id: item.id,
+        name: item.nameKo,
+        address: item.addressKo,
+        description: item.descriptionKo,
+        visitInfo: item.visitInfoKo,
+      }),
+      glossary,
+    );
   }
 
   private async translate(
     sources: readonly ItemSource[],
     prompt: string,
     format: Record<string, unknown>,
-    toInput: (source: ItemSource) => unknown,
+    toInput: (source: ItemSource) => Record<string, unknown>,
+    glossary: Glossary,
   ): Promise<Translations> {
     if (sources.length === 0) return new Map();
     const answer = await this.request(
       prompt,
       format,
-      JSON.stringify(sources.map(toInput)),
+      JSON.stringify(
+        sources.map((source) => {
+          const words = findWords(source, glossary);
+          return Object.keys(words).length > 0
+            ? { ...toInput(source), glossary: words }
+            : toInput(source);
+        }),
+      ),
     );
-    return this.readAnswer(sources, answer);
+    return this.readAnswer(sources, answer, glossary);
   }
 
   // 답을 만들지 못했으면 null을 돌려준다.
@@ -157,6 +179,7 @@ export class TranslationService {
   private readAnswer(
     sources: readonly ItemSource[],
     answer: string | null,
+    glossary: Glossary,
   ): Translations {
     const rows = z.array(z.unknown()).safeParse(parseJson(answer)).data ?? [];
     const answers = rows.flatMap(
@@ -168,9 +191,13 @@ export class TranslationService {
       const found = answers.filter(({ id }) => id === source.id);
       // 같은 번호가 두 번 오면 어느 쪽이 맞는지 알 수 없다.
       if (found.length !== 1) continue;
-      const translation = matchSource(source, found[0]);
+      const translation = matchSource(
+        source,
+        found[0],
+        glossary.findOfficialName(source.id),
+      );
       if (!translation) continue;
-      const problems = findProblems(source, translation);
+      const problems = findProblems(source, translation, glossary);
       if (problems.length > 0) {
         this.logger.warn(
           `${source.id} ${source.nameKo} 번역이 틀렸습니다. ${problems.join(', ')}`,
@@ -187,8 +214,9 @@ export class TranslationService {
 function matchSource(
   source: ItemSource,
   answer: z.output<typeof answerSchema>,
+  officialName: string | undefined,
 ): Translation | null {
-  const { name } = answer;
+  const name = officialName ?? answer.name;
   const address = source.addressKo ? answer.address : null;
   const description = source.descriptionKo ? answer.description : null;
   if (!name || HANGUL.test(name)) return null;
@@ -211,7 +239,11 @@ function matchSource(
 }
 
 // 시험 번역에서 자주 틀린 것을 찾는다.
-function findProblems(source: ItemSource, english: Translation): string[] {
+function findProblems(
+  source: ItemSource,
+  english: Translation,
+  glossary: Glossary,
+): string[] {
   const address = source.addressKo ?? '';
   const visitInfo = Object.entries(english.visitInfo ?? {}).map(
     ([key, text]) => [source.visitInfoKo?.[key] ?? '', text] as const,
@@ -226,13 +258,36 @@ function findProblems(source: ItemSource, english: Translation): string[] {
     ...visitInfo,
   ].flatMap(([korean, text]) => findMixedWords(korean, text));
 
+  const spellings = Object.values(glossary.findAddressWords(address)).filter(
+    (spelling) => !hasSpelling(english.address ?? '', spelling),
+  );
+
   return [
     ...numbers.map((number) => `빠진 숫자: ${number}`),
     ...words.map((word) => `한글이 섞인 말: ${word}`),
+    ...spellings.map((spelling) => `쓰지 않은 공식 철자: ${spelling}`),
     ...(hasRegionName(address, english.address ?? '')
       ? []
       : [`시·도 이름: ${english.address}`]),
   ];
+}
+
+// 이름과 글, 주소에 나오는 말의 공식 철자
+function findWords(
+  source: ItemSource,
+  glossary: Glossary,
+): Record<string, string> {
+  const text = [
+    source.nameKo,
+    source.descriptionKo,
+    ...Object.values(source.visitInfoKo ?? {}),
+  ].join('\n');
+  const officialName = glossary.findOfficialName(source.id);
+  return {
+    ...glossary.findNames(source.id, text),
+    ...glossary.findAddressWords(source.addressKo ?? ''),
+    ...(officialName && { [source.nameKo]: officialName }),
+  };
 }
 
 const apiErrorSchema = z.object({

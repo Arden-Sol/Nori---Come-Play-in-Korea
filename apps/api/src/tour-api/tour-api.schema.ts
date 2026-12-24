@@ -12,6 +12,18 @@ const TYPE_BY_CONTENT_TYPE_ID = {
   '39': 'RESTAURANT',
 } as const;
 
+// 영문 서비스는 같은 종류에 다른 번호를 쓴다. 77은 교통이다.
+const ENGLISH_TYPE_BY_ID: Readonly<Record<string, TourPlaceType | undefined>> =
+  {
+    '75': 'LEISURE',
+    '76': 'ATTRACTION',
+    '78': 'CULTURE',
+    '79': 'SHOPPING',
+    '80': 'ACCOMMODATION',
+    '82': 'RESTAURANT',
+    '85': 'FESTIVAL',
+  };
+
 export type TourPlaceType =
   (typeof TYPE_BY_CONTENT_TYPE_ID)[keyof typeof TYPE_BY_CONTENT_TYPE_ID];
 
@@ -81,6 +93,26 @@ const placeItemSchema = z.object({
   modifiedtime: dateTime,
   showflag: optionalText,
 });
+
+export const englishPlaceSchema = z
+  .object({
+    contenttypeid: z.coerce.string(),
+    title: requiredText,
+    addr1: optionalText,
+    mapx: coordinate,
+    mapy: coordinate,
+    lDongRegnCd: optionalText,
+    modifiedtime: dateTime,
+  })
+  .transform((item) => ({
+    type: ENGLISH_TYPE_BY_ID[item.contenttypeid] ?? null,
+    title: item.title,
+    address: item.addr1,
+    latitude: item.mapy,
+    longitude: item.mapx,
+    regionCode: item.lDongRegnCd,
+    modifiedAt: item.modifiedtime,
+  }));
 
 function toPlace(item: z.output<typeof placeItemSchema>) {
   return {
