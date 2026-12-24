@@ -96,6 +96,7 @@ const placeItemSchema = z.object({
 
 export const englishPlaceSchema = z
   .object({
+    contentid: z.coerce.number().int(),
     contenttypeid: z.coerce.string(),
     title: requiredText,
     addr1: optionalText,
@@ -105,6 +106,7 @@ export const englishPlaceSchema = z
     modifiedtime: dateTime,
   })
   .transform((item) => ({
+    id: item.contentid,
     type: ENGLISH_TYPE_BY_ID[item.contenttypeid] ?? null,
     title: item.title,
     address: item.addr1,

@@ -191,6 +191,31 @@ describe('번역', () => {
     expect([...result.keys()]).toEqual([2]);
   });
 
+  test('공식 영어 설명이 있으면 한글 설명을 보내지 않고 그대로 쓴다', async () => {
+    reply([{ ...itemAnswer, description: null }]);
+    const officialDescription = 'The main palace of Joseon, built in 1395.';
+    const result = await service.translateItems([
+      { ...item, officialDescription },
+    ]);
+    const [sent] = JSON.parse((await sentBody()).input as string);
+    expect(sent.description).toBeNull();
+    expect(sent.visitInfo).toEqual(item.visitInfoKo);
+    expect(result.get(126508)).toMatchObject({
+      description: officialDescription,
+      visitInfo: { hours: '09:00-18:00', fee: '3,000 won' },
+    });
+  });
+
+  test('공식 설명이 있어도 방문 정보가 틀리면 뺀다', async () => {
+    reply([
+      { ...itemAnswer, visitInfo: { ...itemAnswer.visitInfo, fee: '9' } },
+    ]);
+    const result = await service.translateItems([
+      { ...item, officialDescription: 'A palace.' },
+    ]);
+    expect(result.size).toBe(0);
+  });
+
   describe('번역 사전', () => {
     const glossary = new Glossary(
       [
@@ -204,6 +229,7 @@ describe('번역', () => {
       ],
       [
         {
+          id: 264337,
           type: 'ATTRACTION',
           title: 'Official Palace (경복궁)',
           address: '161 Sajig-ro, Jongno-gu, Seoul',

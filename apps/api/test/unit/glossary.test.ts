@@ -19,6 +19,7 @@ const english = (
   title: string,
   change: Partial<EnglishPlace> = {},
 ): EnglishPlace => ({
+  id: 1,
   type: 'ATTRACTION',
   title,
   address: null,
@@ -74,6 +75,15 @@ describe('장소의 공식 이름', () => {
         english('Uam-dong Urban Forest (우암동도시숲)', { latitude: 35.11 }),
       ),
     ).toBe('Uam-dong Urban Forest');
+  });
+
+  test('짝이 맞는 장소의 영문 서비스 번호를 찾는다', () => {
+    const glossary = new Glossary(
+      [place(1, { nameKo: '경복궁' }), place(2)],
+      [english('Gyeongbokgung Palace (경복궁)', { id: 264337 })],
+    );
+    expect(glossary.findEnglishId(1)).toBe(264337);
+    expect(glossary.findEnglishId(2)).toBeUndefined();
   });
 
   test('이름이 같아도 멀거나 위치를 모르면 다른 장소로 본다', () => {

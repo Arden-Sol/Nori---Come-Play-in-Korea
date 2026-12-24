@@ -139,7 +139,11 @@ function writeReport(
       row('---', '---', '---'),
       row('name', item.nameKo, english?.name ?? '**번역 실패**'),
       row('address', item.addressKo, english?.address),
-      row('description', item.descriptionKo, english?.description),
+      row(
+        item.officialDescription ? 'description (공식)' : 'description',
+        item.descriptionKo,
+        english?.description,
+      ),
       ...Object.entries(item.visitInfoKo ?? {}).map(([key, text]) =>
         row(key, text, english?.visitInfo?.[key]),
       ),
@@ -150,7 +154,8 @@ function writeReport(
 
 await runScript(async (app, logger) => {
   const translation = app.get(TranslationService, { strict: false });
-  const glossary = await app.get(GlossaryLoadService, { strict: false }).load();
+  const glossaryLoad = app.get(GlossaryLoadService, { strict: false });
+  const glossary = await glossaryLoad.load();
   const all = await db.orm.public.Place.where({ isHidden: false })
     .select('id', 'type', 'detailModifiedAt')
     .all();
@@ -163,6 +168,13 @@ await runScript(async (app, logger) => {
     values.ids?.split(',').map(Number) ??
       pickEvenly(ready, ITEM_COUNT).map(({ id }) => id),
   );
+
+  for (const item of items) {
+    item.officialDescription = await glossaryLoad.loadDescription(
+      item.id,
+      glossary,
+    );
+  }
 
   const placeResult = await translateAll(places, PLACE_BATCH_SIZE, (batch) =>
     translation.translatePlaces(batch, glossary),

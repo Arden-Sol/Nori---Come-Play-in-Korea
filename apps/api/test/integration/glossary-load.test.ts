@@ -5,10 +5,12 @@ import { db, resetDb } from './test-db.js';
 
 const tourApi = {
   listEnglishPlaces: vi.fn<TourApiService['listEnglishPlaces']>(),
+  getEnglishDescription: vi.fn<TourApiService['getEnglishDescription']>(),
 };
 const service = new GlossaryLoadService(tourApi as unknown as TourApiService);
 
-const english = (title: string) => ({
+const english = (id: number, title: string) => ({
+  id,
   type: 'ATTRACTION' as const,
   title,
   address: null,
@@ -38,11 +40,11 @@ describe('번역 사전 받기', () => {
     });
     tourApi.listEnglishPlaces
       .mockResolvedValueOnce({
-        items: [english('Somewhere (어딘가)')],
+        items: [english(900, 'Somewhere (어딘가)')],
         totalCount: 3_001,
       })
       .mockResolvedValueOnce({
-        items: [english('Gyeongbokgung Palace (경복궁)')],
+        items: [english(901, 'Gyeongbokgung Palace (경복궁)')],
         totalCount: 3_001,
       });
 
@@ -51,5 +53,11 @@ describe('번역 사전 받기', () => {
       tourApi.listEnglishPlaces.mock.calls.map(([page]) => page.pageNo),
     ).toEqual([1, 2]);
     expect(glossary.findOfficialName(1)).toBe('Gyeongbokgung Palace');
+
+    // 설명은 영문 서비스의 번호로 받고, 짝이 없으면 부르지 않는다.
+    tourApi.getEnglishDescription.mockResolvedValue('A palace.');
+    expect(await service.loadDescription(1, glossary)).toBe('A palace.');
+    expect(await service.loadDescription(2, glossary)).toBeNull();
+    expect(tourApi.getEnglishDescription.mock.calls).toEqual([[901]]);
   });
 });

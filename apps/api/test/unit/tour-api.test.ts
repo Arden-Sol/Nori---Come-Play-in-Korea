@@ -73,6 +73,7 @@ describe('TourAPI', () => {
       );
       expect(items).toMatchObject([
         {
+          id: 126508,
           type: 'ATTRACTION',
           title,
           address: '161 Sajik-ro',
@@ -80,6 +81,22 @@ describe('TourAPI', () => {
         },
         { type: null, address: null },
       ]);
+    });
+
+    test('영문 서비스의 설명을 받고, 비어 있으면 null이다', async () => {
+      reply(success([{ overview: 'A palace.<br />It is big.' }]));
+      expect(await service.getEnglishDescription(264337)).toBe(
+        'A palace.\nIt is big.',
+      );
+      expect(requestedUrl().pathname).toBe(
+        '/B551011/EngService2/detailCommon2',
+      );
+      expect(requestedUrl().searchParams.get('contentId')).toBe('264337');
+
+      reply(success([{ overview: '' }]));
+      expect(await service.getEnglishDescription(1)).toBeNull();
+      reply(success([]));
+      expect(await service.getEnglishDescription(1)).toBeNull();
     });
 
     test('장소 목록을 서비스에서 쓰는 모양으로 바꾼다', async () => {

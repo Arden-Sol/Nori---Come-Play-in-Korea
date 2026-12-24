@@ -41,4 +41,15 @@ export class GlossaryLoadService {
     );
     return glossary;
   }
+
+  // 짝이 맞는 아이템의 공식 영어 설명. 짝이 없거나 설명이 비어 있으면 null이다.
+  async loadDescription(
+    id: number,
+    glossary: Glossary,
+  ): Promise<string | null> {
+    const englishId = glossary.findEnglishId(id);
+    return englishId === undefined
+      ? null
+      : this.tourApi.getEnglishDescription(englishId);
+  }
 }

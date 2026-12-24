@@ -2,7 +2,10 @@ import { Logger } from '@nestjs/common';
 import { hashSource } from '#src/sync/source-hash.js';
 import type { GlossaryLoadService } from '#src/sync/glossary-load.service.js';
 import { TranslationLoadService } from '#src/sync/translation-load.service.js';
-import { TourApiLimitError } from '#src/tour-api/tour-api.error.js';
+import {
+  TourApiError,
+  TourApiLimitError,
+} from '#src/tour-api/tour-api.error.js';
 import { Glossary } from '#src/translation/glossary.js';
 import {
   TranslationError,
@@ -24,7 +27,10 @@ const gemini = {
   translatePlaces: vi.fn<TranslationService['translatePlaces']>(),
 };
 const glossary = new Glossary([], []);
-const glossaryLoad = { load: vi.fn<GlossaryLoadService['load']>() };
+const glossaryLoad = {
+  load: vi.fn<GlossaryLoadService['load']>(),
+  loadDescription: vi.fn<GlossaryLoadService['loadDescription']>(),
+};
 const waits: number[] = [];
 class TestService extends TranslationLoadService {
   protected override wait(ms: number) {
@@ -113,6 +119,7 @@ describe('번역 저장', () => {
     warn.mockReset().mockImplementation(() => {});
     vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
     glossaryLoad.load.mockReset().mockResolvedValue(glossary);
+    glossaryLoad.loadDescription.mockReset().mockResolvedValue(null);
     gemini.translatePlaces.mockReset().mockImplementation(translateExcept());
     gemini.translateItems.mockReset().mockImplementation(translateExcept());
   });
@@ -184,6 +191,57 @@ describe('번역 저장', () => {
     await service.translateItems();
     expect(gemini.translateItems.mock.calls[0][0][0]).toMatchObject(source);
     expect(await findTranslation(1)).toMatchObject(translation);
+  });
+
+  test('공식 영어 설명을 함께 넘기고, 다시 보낼 때는 또 받지 않는다', async () => {
+    await createItem(1);
+    await createItem(2);
+    glossaryLoad.loadDescription.mockImplementation((id) =>
+      Promise.resolve(id === 1 ? 'Official' : null),
+    );
+    gemini.translateItems.mockRejectedValueOnce(
+      new TranslationError('HTTP 503', undefined, true),
+    );
+    expect(await service.translateItems()).toMatchObject({ translated: 2 });
+    const sent = gemini.translateItems.mock.calls[1][0];
+    expect(
+      sent
+        .toSorted((a, b) => a.id - b.id)
+        .map(({ officialDescription }) => officialDescription),
+    ).toEqual(['Official', null]);
+    expect(glossaryLoad.loadDescription).toHaveBeenCalledTimes(2);
+  });
+
+  test('공식 설명을 받다가 한도에 닿으면 저장한 것을 두고 멈춘다', async () => {
+    for (let id = 1; id <= ITEM_BATCH_SIZE * 2; id += 1) await createItem(id);
+    let calls = 0;
+    glossaryLoad.loadDescription.mockImplementation(() => {
+      calls += 1;
+      return calls <= ITEM_BATCH_SIZE
+        ? Promise.resolve(null)
+        : Promise.reject(new TourApiLimitError('detailCommon2'));
+    });
+    expect(await service.translateItems()).toMatchObject({
+      translated: ITEM_BATCH_SIZE,
+      failed: 0,
+      stopReason: expect.stringContaining('한도'),
+    });
+    expect(gemini.translateItems).toHaveBeenCalledTimes(1);
+    expect(await Place.where({ translationFailures: 0 }).all()).toHaveLength(
+      ITEM_BATCH_SIZE * 2,
+    );
+  });
+
+  test('공식 설명을 잠깐 받지 못하면 쉬었다가 다시 받는다', async () => {
+    await createItem(1);
+    glossaryLoad.loadDescription.mockRejectedValueOnce(
+      new TourApiError('detailCommon2', 'HTTP 500'),
+    );
+    expect(await service.translateItems()).toMatchObject({
+      translated: 1,
+      stopReason: null,
+    });
+    expect(waits).toEqual([0, 60_000]);
   });
 
   test('아이템은 상세 정보를 받은 것만 정한 순서로, 나머지는 따로 번역한다', async () => {

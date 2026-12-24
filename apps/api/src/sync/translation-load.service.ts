@@ -1,7 +1,7 @@
 import { setTimeout } from 'node:timers/promises';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { db } from '#prisma/db.js';
-import { TourApiError } from '../tour-api/tour-api.error.js';
+import { TourApiError, TourApiLimitError } from '../tour-api/tour-api.error.js';
 import type { Glossary } from '../translation/glossary.js';
 import {
   TranslationError,
@@ -74,8 +74,27 @@ export class TranslationLoadService {
       (item) =>
         item.detailModifiedAt?.getTime() === item.sourceModifiedAt.getTime(),
     );
-    return this.translate(sortByPriority(ready), ITEM_BATCH_SIZE, (...args) =>
-      this.translation.translateItems(...args),
+    // 다시 보낼 때 설명을 또 받지 않게 기억해 둔다.
+    const descriptions = new Map<number, string | null>();
+    return this.translate(
+      sortByPriority(ready),
+      ITEM_BATCH_SIZE,
+      async (sources, glossary) => {
+        for (const { id } of sources) {
+          if (descriptions.has(id)) continue;
+          descriptions.set(
+            id,
+            await this.glossaryLoad.loadDescription(id, glossary),
+          );
+        }
+        return this.translation.translateItems(
+          sources.map((source) => ({
+            ...source,
+            officialDescription: descriptions.get(source.id),
+          })),
+          glossary,
+        );
+      },
     );
   }
 
@@ -153,11 +172,15 @@ export class TranslationLoadService {
         errors = 0;
       } catch (error) {
         // 보내지 못한 것은 장소의 잘못이 아니므로 실패 횟수에 넣지 않는다.
-        if (!(error instanceof TranslationError)) throw error;
+        const isTourApiError = error instanceof TourApiError;
+        if (!isTourApiError && !(error instanceof TranslationError)) {
+          throw error;
+        }
         errors += 1;
         if (
+          error instanceof TourApiLimitError ||
           error instanceof TranslationLimitError ||
-          !error.isTemporary ||
+          (!isTourApiError && !error.isTemporary) ||
           errors === MAX_CONSECUTIVE_ERRORS
         ) {
           result.stopReason = error.message;

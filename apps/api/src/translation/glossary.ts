@@ -16,6 +16,7 @@ export type KoreanPlace = {
   regionCode: string | null;
 };
 export type EnglishPlace = {
+  id: number;
   type: string | null;
   title: string;
   address: string | null;
@@ -70,7 +71,7 @@ class SpellingCounter {
 
 // 영문 관광정보 서비스의 이름과 지명으로 만든 번역 사전
 export class Glossary {
-  private readonly officialNames = new Map<number, string>();
+  private readonly matches = new Map<number, { id: number; name: string }>();
   private readonly regionCodes = new Map<number, string | null>();
   private readonly addressWords = new SpellingCounter();
   private readonly names = new SpellingCounter();
@@ -114,7 +115,7 @@ export class Glossary {
       );
       const match = findSamePlace(place, candidates);
       if (!match) continue;
-      this.officialNames.set(place.id, match.name);
+      this.matches.set(place.id, { id: match.id, name: match.name });
       if (place.addressKo && match.address) {
         this.addAddress(
           readKoreanAddress(place.addressKo),
@@ -126,12 +127,17 @@ export class Glossary {
   }
 
   get matchedCount(): number {
-    return this.officialNames.size;
+    return this.matches.size;
   }
 
   // 영문 서비스에 있는 장소의 이름
   findOfficialName(id: number): string | undefined {
-    return this.officialNames.get(id);
+    return this.matches.get(id)?.name;
+  }
+
+  // 같은 장소의 영문 서비스 번호
+  findEnglishId(id: number): number | undefined {
+    return this.matches.get(id)?.id;
   }
 
   // 주소에 나오는 지명의 철자. 같은 시·군·구에서 쓴 철자를 먼저 찾는다.

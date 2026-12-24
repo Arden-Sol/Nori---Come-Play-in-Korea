@@ -46,6 +46,8 @@ export type PlaceSource = {
 export type ItemSource = PlaceSource & {
   descriptionKo: string | null;
   visitInfoKo: Record<string, string> | null;
+  // 영문 서비스의 설명. 있으면 한글 설명을 번역하지 않고 그대로 쓴다.
+  officialDescription?: string | null;
 };
 export type Translation = {
   name: string;
@@ -82,12 +84,14 @@ export class TranslationService {
   }
 
   // 이름, 주소, 설명, 방문 정보를 번역한다.
-  translateItems(
+  async translateItems(
     items: readonly ItemSource[],
     glossary = EMPTY_GLOSSARY,
   ): Promise<Translations> {
-    return this.translate(
-      items,
+    const translations = await this.translate(
+      items.map((item) =>
+        item.officialDescription ? { ...item, descriptionKo: null } : item,
+      ),
       ITEM_PROMPT,
       ITEM_FORMAT,
       (item) => ({
@@ -99,6 +103,16 @@ export class TranslationService {
       }),
       glossary,
     );
+    for (const { id, officialDescription } of items) {
+      const translation = translations.get(id);
+      if (translation && officialDescription) {
+        translations.set(id, {
+          ...translation,
+          description: officialDescription,
+        });
+      }
+    }
+    return translations;
   }
 
   private async translate(
@@ -196,7 +210,12 @@ export class TranslationService {
         found[0],
         glossary.findOfficialName(source.id),
       );
-      if (!translation) continue;
+      if (!translation) {
+        this.logger.warn(
+          `${source.id} ${source.nameKo} 번역에 빠진 항목이 있거나 이름, 주소에 한글이 남았습니다.`,
+        );
+        continue;
+      }
       const problems = findProblems(source, translation, glossary);
       if (problems.length > 0) {
         this.logger.warn(

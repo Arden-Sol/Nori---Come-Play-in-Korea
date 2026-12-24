@@ -71,6 +71,17 @@ export class TourApiService {
     );
   }
 
+  // 영문 서비스의 설명. 번호는 영문 서비스의 것을 넣는다.
+  async getEnglishDescription(englishId: number): Promise<string | null> {
+    const { items } = await this.call(
+      'detailCommon2',
+      commonSchema,
+      { contentId: englishId },
+      ENGLISH_SERVICE,
+    );
+    return items.at(0)?.description ?? null;
+  }
+
   // startDate에 진행 중이거나 그 뒤에 시작하는 축제를 받는다.
   async listFestivals({ startDate, ...page }: Page & { startDate: string }) {
     const response = await this.call('searchFestival2', festivalSchema, {
