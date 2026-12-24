@@ -164,6 +164,8 @@ describe('아이템 목록과 상세', () => {
         description: null,
         visitInfo: [],
         homepageUrl: null,
+        averageRating: null,
+        commentCount: 0,
       },
       expect.objectContaining({ id: 2, region: null, category: null }),
     ]);
@@ -264,6 +266,8 @@ describe('아이템 목록과 상세', () => {
       description: 'English description',
       visitInfo: [{ label: 'Admission', text: 'Free' }],
       homepageUrl: 'https://example.com',
+      averageRating: null,
+      commentCount: 0,
     });
   });
 

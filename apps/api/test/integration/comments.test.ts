@@ -467,12 +467,12 @@ describe('댓글', () => {
   });
 
   describe('자신의 댓글', () => {
-    const input = { itemId: ATTRACTION };
+    const item = { itemId: ATTRACTION };
 
     test('자신이 쓴 것을 돌려준다', async () => {
       const comment = await write(emma);
       await write(liam);
-      expect(await send(MINE, input, emma)).toEqual({
+      expect(await send(MINE, item, emma)).toEqual({
         data: { myComment: comment },
       });
     });
@@ -482,7 +482,7 @@ describe('댓글', () => {
       ['아직 쓰지 않은 회원', () => liam],
     ])('%s이면 null이다', async (_name, member) => {
       await write(emma);
-      expect(await send(MINE, input, member())).toEqual({
+      expect(await send(MINE, item, member())).toEqual({
         data: { myComment: null },
       });
     });
