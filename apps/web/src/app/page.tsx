@@ -1,3 +1,5 @@
-export default function Home() {
-  return <div>10X</div>;
+import { Home } from '@/features/Home';
+
+export default function HomePage() {
+  return <Home />;
 }
