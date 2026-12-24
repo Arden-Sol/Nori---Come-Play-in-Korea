@@ -6,6 +6,7 @@ import { graphqlClient } from '@/lib/graphql';
 const ItemDetailQuery = graphql(`
   query ItemDetail($id: Int!) {
     item(id: $id) {
+      id
       type
       name
       nameKo

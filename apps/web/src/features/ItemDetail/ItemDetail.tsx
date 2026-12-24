@@ -15,27 +15,30 @@ import {
 import { findItem } from './find-item';
 import * as styles from './ItemDetail.css';
 import { ItemDetailSkeleton } from './ItemDetailSkeleton';
+import { NearbyPlaces } from './NearbyPlaces';
 import { VisitInfo } from './VisitInfo';
 
-type Params = PageProps<'/items/[id]'>['params'];
+type ItemDetailProps = PageProps<'/items/[id]'>;
 
-export function ItemDetail({ params }: { params: Params }) {
+export function ItemDetail(props: ItemDetailProps) {
   return (
     <div className={pageLayout}>
       <Suspense fallback={<ItemDetailSkeleton />}>
-        <ItemContent params={params} />
+        <ItemContent {...props} />
       </Suspense>
     </div>
   );
 }
 
 // 제목을 정하지 못해도 본문이 안내나 에러를 보여주므로 기본 제목을 쓴다.
-export async function itemDetailMetadata(params: Params): Promise<Metadata> {
+export async function itemDetailMetadata(
+  params: ItemDetailProps['params'],
+): Promise<Metadata> {
   const item = await findItem((await params).id).catch(() => null);
   return item ? { title: item.name } : {};
 }
 
-async function ItemContent({ params }: { params: Params }) {
+async function ItemContent({ params, searchParams }: ItemDetailProps) {
   const item = await findItem((await params).id);
   if (!item) notFound();
 
@@ -77,6 +80,8 @@ async function ItemContent({ params }: { params: Params }) {
         entries={item.visitInfo}
         homepageUrl={item.homepageUrl}
       />
+
+      <NearbyPlaces itemId={item.id} searchParams={searchParams} />
 
       {morePhotos.length > 0 && (
         <section className={styles.section}>
