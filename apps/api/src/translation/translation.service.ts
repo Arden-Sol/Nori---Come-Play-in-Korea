@@ -1,0 +1,214 @@
+import { GoogleGenAI } from '@google/genai';
+import { Injectable, Logger } from '@nestjs/common';
+import { z } from 'zod';
+import { config } from '#config';
+import {
+  TranslationError,
+  TranslationLimitError,
+} from './translation.error.js';
+import { ITEM_PROMPT, PLACE_PROMPT } from './translation.prompt.js';
+import {
+  answerSchema,
+  ITEM_FORMAT,
+  PLACE_FORMAT,
+  VISIT_INFO_KEYS,
+} from './translation.schema.js';
+
+const TIMEOUT_MS = 180_000;
+const HANGUL = /[ㄱ-ㅎㅏ-ㅣ가-힣]/;
+
+// 하루 한도. 분당 한도는 rate_limit_exceeded로 온다.
+const DAILY_LIMIT_CODE = 'quota_exceeded';
+// 보낸 글 때문에 답을 만들지 않았을 때의 코드
+const BLOCKED_CODES: ReadonlySet<string | undefined> = new Set([
+  'safety',
+  'recitation',
+  'language',
+  'prohibited_content',
+  'spii',
+  'blocklist',
+  'content_blocked',
+]);
+
+export type PlaceSource = {
+  id: number;
+  nameKo: string;
+  addressKo: string | null;
+};
+export type ItemSource = PlaceSource & {
+  descriptionKo: string | null;
+  visitInfoKo: Record<string, string> | null;
+};
+export type Translation = {
+  name: string;
+  address: string | null;
+  description: string | null;
+  visitInfo: Record<string, string> | null;
+};
+
+// 번역한 장소만 돌려준다. 결과에 없는 장소는 번역에 실패한 것이다.
+export type Translations = Map<number, Translation>;
+
+@Injectable()
+export class TranslationService {
+  private readonly logger = new Logger(TranslationService.name);
+
+  // 이름과 주소를 번역한다. 한 번에 50곳씩 보낸다.
+  translatePlaces(places: readonly PlaceSource[]): Promise<Translations> {
+    return this.translate(
+      places.map(({ id, nameKo, addressKo }) => ({
+        id,
+        nameKo,
+        addressKo,
+        descriptionKo: null,
+        visitInfoKo: null,
+      })),
+      PLACE_PROMPT,
+      PLACE_FORMAT,
+      ({ id, nameKo, addressKo }) => ({ id, name: nameKo, address: addressKo }),
+    );
+  }
+
+  // 이름, 주소, 설명, 방문 정보를 번역한다. 한 번에 10건씩 보낸다.
+  translateItems(items: readonly ItemSource[]): Promise<Translations> {
+    return this.translate(items, ITEM_PROMPT, ITEM_FORMAT, (item) => ({
+      id: item.id,
+      name: item.nameKo,
+      address: item.addressKo,
+      description: item.descriptionKo,
+      visitInfo: item.visitInfoKo,
+    }));
+  }
+
+  private async translate(
+    sources: readonly ItemSource[],
+    prompt: string,
+    format: Record<string, unknown>,
+    toInput: (source: ItemSource) => unknown,
+  ): Promise<Translations> {
+    if (sources.length === 0) return new Map();
+    const answer = await this.request(
+      prompt,
+      format,
+      JSON.stringify(sources.map(toInput)),
+    );
+    return this.readAnswer(sources, answer);
+  }
+
+  // 답을 만들지 못했으면 null을 돌려준다.
+  private async request(
+    prompt: string,
+    format: Record<string, unknown>,
+    input: string,
+  ): Promise<string | null> {
+    if (!config.GEMINI_API_KEY) {
+      throw new TranslationError('GEMINI_API_KEY가 없습니다.');
+    }
+    const client = new GoogleGenAI({ apiKey: config.GEMINI_API_KEY });
+
+    try {
+      const { status, output_text } = await client.interactions.create(
+        {
+          model: config.GEMINI_MODEL,
+          system_instruction: prompt,
+          input,
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: format,
+          },
+          // 보낸 내용을 Google 서버에 남기지 않는다.
+          store: false,
+          // 하루 요청 수를 셀 수 있게 한 번에 한 요청만 보낸다.
+          automatic_continuation: false,
+        },
+        { maxRetries: 0, timeout_ms: TIMEOUT_MS },
+      );
+      if (status === 'completed' && output_text) return output_text;
+      this.logger.warn(`답을 끝내지 못했습니다: ${status}`);
+      return null;
+    } catch (error) {
+      const { status, code } = readApiError(error);
+      if (code === DAILY_LIMIT_CODE) throw new TranslationLimitError(error);
+      if (BLOCKED_CODES.has(code)) {
+        this.logger.warn(`답을 만들지 않았습니다: ${code}`);
+        return null;
+      }
+      throw new TranslationError(
+        status ? `HTTP ${status} ${code ?? ''}`.trim() : '연결하지 못했습니다.',
+        error,
+      );
+    }
+  }
+
+  private readAnswer(
+    sources: readonly ItemSource[],
+    answer: string | null,
+  ): Translations {
+    const rows = z.array(z.unknown()).safeParse(parseJson(answer)).data ?? [];
+    const answers = rows.flatMap(
+      (row) => answerSchema.safeParse(row).data ?? [],
+    );
+
+    const translations: Translations = new Map();
+    for (const source of sources) {
+      const found = answers.filter(({ id }) => id === source.id);
+      // 같은 번호가 두 번 오면 어느 쪽이 맞는지 알 수 없다.
+      if (found.length !== 1) continue;
+      const translation = matchSource(source, found[0]);
+      if (translation) translations.set(source.id, translation);
+    }
+    return translations;
+  }
+}
+
+// 원문에 있는 항목이 모두 번역되었는지 확인한다. 원문에 없는 항목은 버린다.
+function matchSource(
+  source: ItemSource,
+  answer: z.output<typeof answerSchema>,
+): Translation | null {
+  const { name } = answer;
+  const address = source.addressKo ? answer.address : null;
+  const description = source.descriptionKo ? answer.description : null;
+  if (!name || HANGUL.test(name)) return null;
+  if (source.addressKo && (!address || HANGUL.test(address))) return null;
+  if (source.descriptionKo && !description) return null;
+
+  const visitInfo: Record<string, string> = {};
+  for (const key of VISIT_INFO_KEYS) {
+    if (!source.visitInfoKo?.[key]) continue;
+    const value = answer.visitInfo[key];
+    if (!value) return null;
+    visitInfo[key] = value;
+  }
+  return {
+    name,
+    address,
+    description,
+    visitInfo: Object.keys(visitInfo).length > 0 ? visitInfo : null,
+  };
+}
+
+const apiErrorSchema = z.object({
+  statusCode: z.number().optional().catch(undefined),
+  body: z.string().optional().catch(undefined),
+});
+const errorBodySchema = z.object({
+  error: z.object({ code: z.string() }),
+});
+
+function readApiError(error: unknown) {
+  const { data } = apiErrorSchema.safeParse(error);
+  return {
+    status: data?.statusCode,
+    code: errorBodySchema.safeParse(parseJson(data?.body)).data?.error.code,
+  };
+}
+
+function parseJson(text: string | null | undefined): unknown {
+  try {
+    return JSON.parse(text ?? '');
+  } catch {
+    return undefined;
+  }
+}
