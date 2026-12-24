@@ -16,7 +16,7 @@
 
 - [x] 1. 전역 예외 필터를 [아키텍처의 API 에러](../../architecture.md#api-에러) 형식으로 바꾼다.
   - 확인: GraphQL 요청에서 에러가 나면 `extensions.code`가 담긴 응답을 받는다. `pnpm lint`가 오류 없이 끝난다.
-- [ ] 2. `Place`, `PlaceTranslation`, `PlaceImage`, `SyncRun` 테이블을 [DB 설계](../../database.md)대로 만든다. (AC2, AC4, AC16)
+- [x] 2. `Place`, `PlaceTranslation`, `PlaceImage`, `SyncRun` 테이블을 [DB 설계](../../database.md)대로 만든다. (AC2, AC4, AC16)
   - 확인: 같은 콘텐츠 ID의 장소나 같은 장소·언어의 번역을 두 번 저장하면 DB가 막는다.
 
 ### 저장

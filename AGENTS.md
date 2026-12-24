@@ -51,9 +51,12 @@ Nori는 외국인에게 한국의 축제와 관광지를 영어로 안내하는 
 | API 테스트            | `pnpm --filter api test`                                               |
 | API e2e 테스트        | `pnpm --filter api test:e2e`                                           |
 | Prisma 계약 파일 생성 | `pnpm --filter api prisma:emit`                                        |
+| DB를 바꾸는 파일 생성 | `pnpm --filter api prisma:plan --name 이름`                            |
+| DB에 적용             | `pnpm --filter api prisma:migrate`                                     |
+| 테스트용 DB에 적용    | `pnpm --filter api prisma:migrate:test`                                |
 | GraphQL 타입 생성     | `pnpm --filter web graphql-codegen` (API가 실행 중이어야 한다)         |
 
-API 테스트에는 `apps/api/env/.env.test`가 필요하다.
+API 테스트에는 `apps/api/env/.env.test`가 필요하다. 테스트용 DB는 `docker compose exec postgres createdb -U nori nori_test`로 한 번 만든다.
 
 ## 지킬 것
 

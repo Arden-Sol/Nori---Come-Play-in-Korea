@@ -1,4 +1,109 @@
 // use prisma-8
+
+// 테이블과 칸의 뜻은 docs/database.md를 따른다.
+
+enum PlaceType {
+  @@type("pg/text@1")
+  FESTIVAL      = "FESTIVAL"
+  ATTRACTION    = "ATTRACTION"
+  CULTURE       = "CULTURE"
+  LEISURE       = "LEISURE"
+  ACCOMMODATION = "ACCOMMODATION"
+  SHOPPING      = "SHOPPING"
+  RESTAURANT    = "RESTAURANT"
+  TRAVEL_COURSE = "TRAVEL_COURSE"
+}
+
+enum SyncKind {
+  @@type("pg/text@1")
+  INITIAL = "INITIAL"
+  DAILY   = "DAILY"
+}
+
+enum SyncStatus {
+  @@type("pg/text@1")
+  RUNNING   = "RUNNING"
+  SUCCEEDED = "SUCCEEDED"
+  FAILED    = "FAILED"
+}
+
+model Place {
+  // TourAPI의 콘텐츠 ID를 그대로 쓴다.
+  id                  Int                @id
+  type                PlaceType
+  nameKo              String
+  addressKo           String?
+  descriptionKo       String?
+  visitInfoKo         Jsonb?
+  homepageUrl         String?
+  latitude            Float?
+  longitude           Float?
+  regionCode          String?
+  sigunguCode         String?
+  category1           String?
+  category2           String?
+  category3           String?
+  imageUrl            String?
+  imageCopyright      String?
+  startDate           Date?
+  endDate             Date?
+  isHidden            Boolean            @default(false)
+  sourceModifiedAt    DateTime
+  detailModifiedAt    DateTime?
+  sourceHash          String
+  translationFailures Int                @default(0)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @default(now()) @onUpdate(now())
+  translations        PlaceTranslation[]
+  images              PlaceImage[]
+
+  @@index([type, sourceModifiedAt])
+  @@index([type, endDate])
+  @@index([latitude, longitude])
+}
+
+model PlaceTranslation {
+  id          Int      @id @default(autoincrement())
+  placeId     Int
+  language    String
+  name        String
+  address     String?
+  description String?
+  visitInfo   Jsonb?
+  sourceHash  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @onUpdate(now())
+  // 고유 제약의 인덱스를 함께 써서 placeId만의 인덱스를 따로 만들지 않는다.
+  place       Place    @relation(fields: [placeId], references: [id], onDelete: Cascade, index: "PlaceTranslation_placeId_language_key")
+
+  @@unique([placeId, language], map: "PlaceTranslation_placeId_language_key")
+}
+
+model PlaceImage {
+  id        Int     @id @default(autoincrement())
+  placeId   Int
+  url       String
+  copyright String?
+  sortOrder Int
+  place     Place   @relation(fields: [placeId], references: [id], onDelete: Cascade, index: "PlaceImage_placeId_sortOrder_key")
+
+  @@unique([placeId, sortOrder], map: "PlaceImage_placeId_sortOrder_key")
+}
+
+model SyncRun {
+  id              Int        @id @default(autoincrement())
+  kind            SyncKind
+  status          SyncStatus
+  syncedDate      Date
+  startedAt       DateTime   @default(now())
+  finishedAt      DateTime?
+  savedCount      Int        @default(0)
+  translatedCount Int        @default(0)
+  failedCount     Int        @default(0)
+  errorMessage    String?
+}
+
+// 처음부터 있던 예제다. 로그인 작업에서 docs/database.md의 표로 바꾼다.
 model User {
   id       Int    @id @default(autoincrement())
   name     String
