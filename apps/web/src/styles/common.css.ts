@@ -21,3 +21,40 @@ export const subText = style({
   color: theme.color.textSub,
   fontSize: '14px',
 });
+
+// 페이지의 내용 전체를 감싸고, 제목과 구역 사이를 띄운다.
+export const pageLayout = style([
+  container,
+  {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: theme.space[24],
+    paddingBlock: theme.space[24],
+    '@media': { [media.desktop]: { paddingBlock: theme.space[48] } },
+  },
+]);
+
+// 결과 없음과 에러의 안내
+export const notice = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'flex-start',
+  gap: theme.space[8],
+  paddingBlock: theme.space[24],
+});
+
+export const noticeLink = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: theme.size.touch,
+});
+
+// 화면에는 보이지 않지만 화면을 읽어주는 프로그램은 읽는다.
+export const visuallyHidden = style({
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
+});

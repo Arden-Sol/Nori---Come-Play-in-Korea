@@ -5,7 +5,7 @@ import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 
 export const metadata: Metadata = {
-  title: 'Nori',
+  title: { default: 'Nori', template: '%s | Nori' },
   description:
     'A festival and event guide website for foreign tourists in Korea',
 };

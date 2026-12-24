@@ -1,0 +1,49 @@
+import Link from 'next/link';
+import { ItemPhoto } from '@/components/ItemPhoto';
+import { graphql } from '@/gql';
+import type { ItemCardFragment } from '@/gql/graphql';
+import { formatPeriod } from '@/lib/format-period';
+import { subText } from '@/styles/common.css';
+import * as styles from './ItemCard.css';
+
+export const ItemCardFields = graphql(`
+  fragment ItemCard on Item {
+    id
+    type
+    name
+    nameKo
+    region
+    imageUrl
+    startDate
+    endDate
+    status
+    category
+  }
+`);
+
+export function ItemCard({ item }: { item: ItemCardFragment }) {
+  const place = [item.region, item.category].filter(Boolean).join(' · ');
+
+  return (
+    <Link href={`/items/${item.id}`} className={styles.card}>
+      <ItemPhoto type={item.type} imageUrl={item.imageUrl} alt="" />
+      <div className={styles.body}>
+        {item.status === 'ONGOING' && (
+          <span className={styles.ongoing}>Ongoing</span>
+        )}
+        {item.status === 'UPCOMING' && (
+          <span className={styles.upcoming}>Upcoming</span>
+        )}
+        <p className={styles.name}>
+          {item.name} (<span lang="ko">{item.nameKo}</span>)
+        </p>
+        {place && <p className={subText}>{place}</p>}
+        {item.startDate && item.endDate && (
+          <p className={subText}>
+            {formatPeriod(item.startDate, item.endDate)}
+          </p>
+        )}
+      </div>
+    </Link>
+  );
+}
