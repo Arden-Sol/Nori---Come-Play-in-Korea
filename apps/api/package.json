@@ -30,6 +30,10 @@
     "#filters": {
       "types": "./src/common/filters/index.ts",
       "default": "./dist/common/filters/index.js"
+    },
+    "#guards": {
+      "types": "./src/common/guards/index.ts",
+      "default": "./dist/common/guards/index.js"
     }
   },
   "scripts": {

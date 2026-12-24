@@ -12,7 +12,7 @@ export const srcAlias = [
   { find: /^#prisma\/(.*)\.js$/, replacement: `${src}prisma/$1.ts` },
   { find: '#config', replacement: `${src}config/index.ts` },
   {
-    find: /^#(constants|errors|filters)$/,
+    find: /^#(constants|errors|filters|guards)$/,
     replacement: `${src}common/$1/index.ts`,
   },
 ];

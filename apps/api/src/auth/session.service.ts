@@ -20,8 +20,9 @@ export class SessionService {
     return { token, expiresAt };
   }
 
-  // 없거나 만료된 세션이면 null이다.
-  async findUser(token: string): Promise<User | null> {
+  // 토큰이 없거나 세션이 없거나 만료되었으면 null이다.
+  async findUser(token: string | undefined): Promise<User | null> {
+    if (!token) return null;
     const session = await db.orm.public.Session.where({
       tokenHash: hash(token),
     })

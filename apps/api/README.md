@@ -2,11 +2,9 @@
 
 ## 파일 역할
 
-컨트롤러는 HTTP 진입점이다. 클래스에 `@Controller('경로')`를 붙이고, 모듈의 `controllers`에 등록한다. `@Injectable()`만 붙인 클래스를 `controllers`에 넣으면 컨트롤러로 인식하지 못한다.
+리졸버는 GraphQL 진입점이다. 클래스에 `@Resolver()`를 붙이고, 모듈의 `providers`에 등록한다. 메서드에는 `@Query()`나 `@Mutation()`을 붙인다.
 
 서비스는 업무 로직이다. 클래스에 `@Injectable()`을 붙이고, 모듈의 `providers`에 등록한다.
-
-라우트 메서드에는 `@Get()`, `@Post()` 같은 메서드 데코레이터를 붙인다.
 
 ## 의존성 주입
 
@@ -28,17 +26,26 @@ import { UsersService } from './users.service.js';
 
 ## 모듈
 
-기능마다 모듈을 만든다. 컨트롤러는 `controllers`, 서비스는 `providers`에 넣는다. 다른 모듈에서 쓰려면 `exports`에 넣고, `AppModule`의 `imports`에 기능 모듈을 등록한다.
+기능마다 모듈을 만든다. 리졸버와 서비스를 `providers`에 넣는다. 다른 모듈에서 쓰려면 `exports`에 넣고, `AppModule`의 `imports`에 기능 모듈을 등록한다.
 
 ```ts
 @Module({
-  controllers: [UsersController],
-  providers: [UsersService],
+  providers: [ItemsResolver, ItemsService],
 })
-export class UsersModule {}
+export class PlacesModule {}
 ```
 
-전역 prefix가 `api`이므로 `@Controller('users')`의 `@Get()`은 `GET /api/users`다.
+전역 prefix가 `api`이므로 GraphQL 주소는 `/api/graphql`이다.
+
+## 로그인한 회원만 쓰는 기능
+
+`#guards`의 `LoginGuard`를 붙이고, 회원은 `@LoginUser()`로 받는다. 비회원이면 `UNAUTHENTICATED`를 돌려준다. 쓰는 모듈의 `imports`에 `AuthModule`을 넣는다.
+
+```ts
+@Mutation(() => Comment)
+@UseGuards(LoginGuard)
+createComment(@LoginUser() user: User) {}
+```
 
 ## 에러
 
@@ -51,4 +58,4 @@ throw new AppError('BAD_USER_INPUT', { details: { rating: ['이유'] } });
 
 - `message`와 `details`는 응답에 그대로 담기므로 내부 정보를 넣지 않는다.
 - 그 밖의 에러는 `INTERNAL_SERVER_ERROR`로 바뀌고, 자세한 내용은 서버 로그에만 남는다.
-- 전역 검증 파이프는 GraphQL의 `@Args()`를 검증하지 않는다. `@Args()`에 스키마를 넘길 수 없기 때문이다. GraphQL 입력은 쓰는 곳에서 따로 검증한다.
+- 전역 검증 파이프는 GraphQL의 `@Args()`를 검증하지 않는다. `@Args()`에 스키마를 넘길 수 없기 때문이다. GraphQL 입력은 쓰는 곳에서 `common/parse-args.ts`의 `parseArgs`로 따로 검증한다.
