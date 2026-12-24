@@ -5,14 +5,14 @@ import { isInAppBrowser } from '@/lib/in-app-browser';
 import { useLogin } from '@/providers/LoginProvider';
 import { GoogleButton } from './GoogleButton';
 import { InAppNotice } from './InAppNotice';
+import { LOGIN_ERROR } from './LoginButton';
 import * as styles from './LoginStatus.css';
 
-const LOGIN_ERROR = 'We couldn’t sign you in. Please try again.';
 const LOGOUT_ERROR = 'We couldn’t sign you out. Please try again.';
 
 export function LoginStatus() {
   const { user, login, logout } = useLogin();
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<'login' | 'logout' | null>(null);
 
   // 확인하는 동안에는 자리만 비워 둔다.
   if (user === undefined) return <div className={styles.status} />;
@@ -22,10 +22,15 @@ export function LoginStatus() {
     return <InAppNotice />;
   }
 
-  async function run(action: () => Promise<void>, message: string) {
-    setError(null);
-    await action().catch(() => setError(message));
+  async function run(name: 'login' | 'logout', action: () => Promise<void>) {
+    setFailed(null);
+    await action().catch(() => setFailed(name));
   }
+
+  // 페이지 안의 다른 버튼으로 로그인할 수도 있어, 지금 상태와 맞는 안내만 보여준다.
+  const error = user
+    ? failed === 'logout' && LOGOUT_ERROR
+    : failed === 'login' && LOGIN_ERROR;
 
   return (
     <>
@@ -36,15 +41,15 @@ export function LoginStatus() {
             <button
               type="button"
               className={styles.button}
-              onClick={() => run(logout, LOGOUT_ERROR)}
+              onClick={() => run('logout', logout)}
             >
               Sign out
             </button>
           </>
         ) : (
           <GoogleButton
-            onToken={(idToken) => run(() => login(idToken), LOGIN_ERROR)}
-            onError={() => setError(LOGIN_ERROR)}
+            onToken={(idToken) => run('login', () => login(idToken))}
+            onError={() => setFailed('login')}
           />
         )}
       </div>

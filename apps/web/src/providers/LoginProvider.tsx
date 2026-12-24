@@ -42,6 +42,10 @@ type Login = {
   user: LoginUser | null | undefined;
   login: (idToken: string) => Promise<void>;
   logout: () => Promise<void>;
+  // 쓰는 동안 로그인이 풀렸으면 true. 다시 로그인하면 false
+  isExpired: boolean;
+  // API가 로그인이 풀렸다고 알려주면 부른다.
+  expireLogin: () => void;
 };
 
 const LoginContext = createContext<Login | null>(null);
@@ -49,6 +53,7 @@ const LoginContext = createContext<Login | null>(null);
 // 화면에 보여줄 로그인 상태. 본인확인은 요청할 때마다 API가 쿠키로 한다.
 export function LoginProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<LoginUser | null>();
+  const [isExpired, setIsExpired] = useState(false);
 
   useEffect(() => {
     // 확인하지 못하면 비회원으로 보여준다.
@@ -61,6 +66,7 @@ export function LoginProvider({ children }: { children: ReactNode }) {
   async function login(idToken: string) {
     const data = await graphqlClient.request(LoginMutation, { idToken });
     setUser(data.login);
+    setIsExpired(false);
   }
 
   async function logout() {
@@ -68,8 +74,15 @@ export function LoginProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }
 
+  function expireLogin() {
+    setUser(null);
+    setIsExpired(true);
+  }
+
   return (
-    <LoginContext value={{ user, login, logout }}>{children}</LoginContext>
+    <LoginContext value={{ user, login, logout, isExpired, expireLogin }}>
+      {children}
+    </LoginContext>
   );
 }
 

@@ -1,5 +1,5 @@
-import type { CommentsQuery } from '@/gql/graphql';
 import { subText } from '@/styles/common.css';
+import type { Comment } from './comment-api';
 import * as styles from './Comments.css';
 import { text } from './ItemDetail.css';
 
@@ -12,11 +12,7 @@ const dateFormatter = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
 });
 
-type CommentCardProps = {
-  comment: CommentsQuery['comments']['comments'][number];
-};
-
-export function CommentCard({ comment }: CommentCardProps) {
+export function CommentCard({ comment }: { comment: Comment }) {
   const { authorName, rating, content, createdAt, isEdited } = comment;
   return (
     <article className={styles.comment}>

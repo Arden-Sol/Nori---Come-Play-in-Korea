@@ -1,7 +1,7 @@
 'use client';
 
 import Script from 'next/script';
-import { useRef } from 'react';
+import { useId, useRef } from 'react';
 import { GOOGLE_SCRIPT_URL, renderGoogleButton } from '@/lib/google-login';
 
 type GoogleButtonProps = {
@@ -11,12 +11,13 @@ type GoogleButtonProps = {
 };
 
 export function GoogleButton({ onToken, onError }: GoogleButtonProps) {
+  const buttonId = useId();
   const button = useRef<HTMLDivElement>(null);
 
   function showButton() {
     if (!button.current) return;
     try {
-      renderGoogleButton(button.current, onToken);
+      renderGoogleButton(button.current, buttonId, onToken);
     } catch {
       onError();
     }

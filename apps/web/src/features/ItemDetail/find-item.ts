@@ -1,7 +1,6 @@
-import { ClientError } from 'graphql-request';
 import { cache } from 'react';
 import { graphql } from '@/gql';
-import { graphqlClient } from '@/lib/graphql';
+import { errorCode, graphqlClient } from '@/lib/graphql';
 
 const ItemDetailQuery = graphql(`
   query ItemDetail($id: Int!) {
@@ -19,6 +18,7 @@ const ItemDetailQuery = graphql(`
       images
       startDate
       endDate
+      status
       description
       visitInfo {
         label
@@ -45,14 +45,7 @@ export const findItem = cache(async (id: string) => {
     });
     return item;
   } catch (error) {
-    if (isNotFound(error)) return null;
+    if (errorCode(error) === 'NOT_FOUND') return null;
     throw error;
   }
 });
-
-function isNotFound(error: unknown): boolean {
-  return (
-    error instanceof ClientError &&
-    error.response.errors?.[0]?.extensions?.code === 'NOT_FOUND'
-  );
-}

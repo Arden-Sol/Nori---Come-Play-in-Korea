@@ -95,7 +95,11 @@ async function ItemContent({ params, searchParams }: ItemDetailProps) {
 
       <NearbyPlaces itemId={item.id} searchParams={searchParams} />
 
-      <Comments itemId={item.id} />
+      <Comments
+        key={item.id}
+        itemId={item.id}
+        isUpcoming={item.status === 'UPCOMING'}
+      />
 
       {morePhotos.length > 0 && (
         <section className={styles.section}>
