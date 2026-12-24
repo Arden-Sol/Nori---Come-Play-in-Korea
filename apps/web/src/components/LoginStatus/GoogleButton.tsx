@@ -1,8 +1,7 @@
 'use client';
 
-import Script from 'next/script';
-import { useId, useRef } from 'react';
-import { GOOGLE_SCRIPT_URL, renderGoogleButton } from '@/lib/google-login';
+import { useEffect, useEffectEvent, useId, useRef } from 'react';
+import { loadGoogleScript, renderGoogleButton } from '@/lib/google-login';
 
 type GoogleButtonProps = {
   onToken: (idToken: string) => void;
@@ -13,20 +12,29 @@ type GoogleButtonProps = {
 export function GoogleButton({ onToken, onError }: GoogleButtonProps) {
   const buttonId = useId();
   const button = useRef<HTMLDivElement>(null);
+  const handleToken = useEffectEvent(onToken);
+  const handleError = useEffectEvent(onError);
 
-  function showButton() {
-    if (!button.current) return;
-    try {
-      renderGoogleButton(button.current, buttonId, onToken);
-    } catch {
-      onError();
+  useEffect(() => {
+    let isCurrent = true;
+
+    async function showButton() {
+      try {
+        await loadGoogleScript();
+        if (!isCurrent || !button.current) return;
+        renderGoogleButton(button.current, buttonId, (idToken) =>
+          handleToken(idToken),
+        );
+      } catch {
+        if (isCurrent) handleError();
+      }
     }
-  }
 
-  return (
-    <>
-      <div ref={button} />
-      <Script src={GOOGLE_SCRIPT_URL} onReady={showButton} onError={onError} />
-    </>
-  );
+    void showButton();
+    return () => {
+      isCurrent = false;
+    };
+  }, [buttonId]);
+
+  return <div ref={button} />;
 }

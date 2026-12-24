@@ -21,7 +21,28 @@ declare global {
   }
 }
 
-export const GOOGLE_SCRIPT_URL = 'https://accounts.google.com/gsi/client?hl=en';
+const GOOGLE_SCRIPT_URL = 'https://accounts.google.com/gsi/client?hl=en';
+
+let googleScript: Promise<void> | undefined;
+
+// Google의 파일을 한 번만 불러온다. next/script는 불러오는 중에 그려진 두 번째 버튼에
+// 다 불러왔다고 알려주지 않아서 쓰지 않는다.
+export function loadGoogleScript(): Promise<void> {
+  googleScript ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = GOOGLE_SCRIPT_URL;
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      // 다음에 버튼을 그릴 때 다시 불러온다.
+      script.remove();
+      googleScript = undefined;
+      reject(new Error('Google 로그인 파일을 불러오지 못했습니다.'));
+    };
+    document.head.append(script);
+  });
+  return googleScript;
+}
 
 // 한 페이지에 버튼이 여러 개일 수 있어, 버튼마다 토큰을 받을 곳을 따로 둔다.
 const tokenHandlers = new Map<string, (idToken: string) => void>();
