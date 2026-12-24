@@ -7,11 +7,11 @@ if (!new URL(config.DATABASE_URL).pathname.endsWith('_test')) {
 }
 
 export async function resetDb() {
+  // User를 지우면 세션과 댓글도 함께 지워진다. 댓글이 있는 Place는 지울 수 없어 먼저 지운다.
+  await db.orm.public.User.where((user) => user.id.gte(0)).deleteAll();
   // Place를 지우면 번역과 사진도 함께 지워진다.
   await db.orm.public.Place.where((place) => place.id.gte(0)).deleteAll();
   await db.orm.public.SyncRun.where((run) => run.id.gte(0)).deleteAll();
-  // User를 지우면 세션도 함께 지워진다.
-  await db.orm.public.User.where((user) => user.id.gte(0)).deleteAll();
 }
 
 export { db };
