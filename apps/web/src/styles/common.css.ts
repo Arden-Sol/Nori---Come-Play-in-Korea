@@ -17,6 +17,12 @@ export const pageTitle = style({
   '@media': { [media.desktop]: { fontSize: '32px' } },
 });
 
+export const sectionTitle = style({
+  fontSize: '20px',
+  fontWeight: 700,
+  lineHeight: 1.4,
+});
+
 export const subText = style({
   color: theme.color.textSub,
   fontSize: '14px',

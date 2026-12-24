@@ -17,12 +17,14 @@ type Documents = {
     "\n  fragment ItemCard on Item {\n    id\n    type\n    name\n    nameKo\n    region\n    imageUrl\n    startDate\n    endDate\n    status\n    category\n  }\n": typeof types.ItemCardFragmentDoc,
     "\n  query Attractions($page: Int!) {\n    attractions(page: $page) {\n      items {\n        ...ItemCard\n      }\n      totalPages\n    }\n  }\n": typeof types.AttractionsDocument,
     "\n  query Festivals($page: Int!) {\n    festivals(page: $page) {\n      items {\n        ...ItemCard\n      }\n      totalPages\n    }\n  }\n": typeof types.FestivalsDocument,
+    "\n  query ItemDetail($id: Int!) {\n    item(id: $id) {\n      type\n      name\n      nameKo\n      address\n      region\n      category\n      imageUrl\n      images\n      startDate\n      endDate\n      description\n      visitInfo {\n        label\n        text\n      }\n      homepageUrl\n    }\n  }\n": typeof types.ItemDetailDocument,
     "\n  query Health {\n    health\n  }\n": typeof types.HealthDocument,
 };
 const documents: Documents = {
     "\n  fragment ItemCard on Item {\n    id\n    type\n    name\n    nameKo\n    region\n    imageUrl\n    startDate\n    endDate\n    status\n    category\n  }\n": types.ItemCardFragmentDoc,
     "\n  query Attractions($page: Int!) {\n    attractions(page: $page) {\n      items {\n        ...ItemCard\n      }\n      totalPages\n    }\n  }\n": types.AttractionsDocument,
     "\n  query Festivals($page: Int!) {\n    festivals(page: $page) {\n      items {\n        ...ItemCard\n      }\n      totalPages\n    }\n  }\n": types.FestivalsDocument,
+    "\n  query ItemDetail($id: Int!) {\n    item(id: $id) {\n      type\n      name\n      nameKo\n      address\n      region\n      category\n      imageUrl\n      images\n      startDate\n      endDate\n      description\n      visitInfo {\n        label\n        text\n      }\n      homepageUrl\n    }\n  }\n": types.ItemDetailDocument,
     "\n  query Health {\n    health\n  }\n": types.HealthDocument,
 };
 
@@ -52,6 +54,10 @@ export function graphql(source: "\n  query Attractions($page: Int!) {\n    attra
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query Festivals($page: Int!) {\n    festivals(page: $page) {\n      items {\n        ...ItemCard\n      }\n      totalPages\n    }\n  }\n"): (typeof documents)["\n  query Festivals($page: Int!) {\n    festivals(page: $page) {\n      items {\n        ...ItemCard\n      }\n      totalPages\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ItemDetail($id: Int!) {\n    item(id: $id) {\n      type\n      name\n      nameKo\n      address\n      region\n      category\n      imageUrl\n      images\n      startDate\n      endDate\n      description\n      visitInfo {\n        label\n        text\n      }\n      homepageUrl\n    }\n  }\n"): (typeof documents)["\n  query ItemDetail($id: Int!) {\n    item(id: $id) {\n      type\n      name\n      nameKo\n      address\n      region\n      category\n      imageUrl\n      images\n      startDate\n      endDate\n      description\n      visitInfo {\n        label\n        text\n      }\n      homepageUrl\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

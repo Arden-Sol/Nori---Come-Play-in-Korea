@@ -1,0 +1,98 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
+import { ItemName } from '@/components/ItemName';
+import { ItemPhoto } from '@/components/ItemPhoto';
+import { PhotoCredit } from '@/components/PhotoCredit';
+import { formatPeriod } from '@/lib/format-period';
+import {
+  pageLayout,
+  pageTitle,
+  sectionTitle,
+  subText,
+} from '@/styles/common.css';
+import { findItem } from './find-item';
+import * as styles from './ItemDetail.css';
+import { ItemDetailSkeleton } from './ItemDetailSkeleton';
+import { VisitInfo } from './VisitInfo';
+
+type Params = PageProps<'/items/[id]'>['params'];
+
+export function ItemDetail({ params }: { params: Params }) {
+  return (
+    <div className={pageLayout}>
+      <Suspense fallback={<ItemDetailSkeleton />}>
+        <ItemContent params={params} />
+      </Suspense>
+    </div>
+  );
+}
+
+// 제목을 정하지 못해도 본문이 안내나 에러를 보여주므로 기본 제목을 쓴다.
+export async function itemDetailMetadata(params: Params): Promise<Metadata> {
+  const item = await findItem((await params).id).catch(() => null);
+  return item ? { title: item.name } : {};
+}
+
+async function ItemContent({ params }: { params: Params }) {
+  const item = await findItem((await params).id);
+  if (!item) notFound();
+
+  const place = [item.region, item.category].filter(Boolean).join(' · ');
+  // 대표 사진이 없으면 추가 사진의 첫 장을 대신 크게 보여준다.
+  const [mainPhoto, ...morePhotos] = [item.imageUrl, ...item.images].filter(
+    (url) => url !== null,
+  );
+
+  return (
+    <article className={styles.article}>
+      <header className={styles.header}>
+        <h1 className={pageTitle}>
+          <ItemName name={item.name} nameKo={item.nameKo} />
+        </h1>
+        {place && <p className={subText}>{place}</p>}
+        {item.startDate && item.endDate && (
+          <p className={subText}>
+            {formatPeriod(item.startDate, item.endDate)}
+          </p>
+        )}
+      </header>
+
+      <div className={styles.photos}>
+        <ItemPhoto type={item.type} imageUrl={mainPhoto} alt={item.name} />
+        {mainPhoto && <PhotoCredit />}
+      </div>
+
+      {item.description && (
+        <section className={styles.section}>
+          <h2 className={sectionTitle}>About</h2>
+          <p className={styles.text}>{item.description}</p>
+        </section>
+      )}
+
+      <VisitInfo
+        address={item.address}
+        entries={item.visitInfo}
+        homepageUrl={item.homepageUrl}
+      />
+
+      {morePhotos.length > 0 && (
+        <section className={styles.section}>
+          <h2 className={sectionTitle}>More photos</h2>
+          <ul className={styles.morePhotos}>
+            {morePhotos.map((url, index) => (
+              <li key={url}>
+                <ItemPhoto
+                  type={item.type}
+                  imageUrl={url}
+                  alt={`${item.name}, photo ${index + 2}`}
+                />
+              </li>
+            ))}
+          </ul>
+          <PhotoCredit />
+        </section>
+      )}
+    </article>
+  );
+}

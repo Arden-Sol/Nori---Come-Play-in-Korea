@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ItemName } from '@/components/ItemName';
 import { ItemPhoto } from '@/components/ItemPhoto';
 import { graphql } from '@/gql';
 import type { ItemCardFragment } from '@/gql/graphql';
@@ -35,7 +36,7 @@ export function ItemCard({ item }: { item: ItemCardFragment }) {
           <span className={styles.upcoming}>Upcoming</span>
         )}
         <p className={styles.name}>
-          {item.name} (<span lang="ko">{item.nameKo}</span>)
+          <ItemName name={item.name} nameKo={item.nameKo} />
         </p>
         {place && <p className={subText}>{place}</p>}
         {item.startDate && item.endDate && (

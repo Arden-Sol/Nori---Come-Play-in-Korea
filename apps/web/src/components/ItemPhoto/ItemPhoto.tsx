@@ -4,7 +4,7 @@ import * as styles from './ItemPhoto.css';
 
 type ItemPhotoProps = {
   type: ItemType;
-  imageUrl?: string | null;
+  imageUrl: string | null | undefined;
   // 바로 옆에 이름이 있어 설명이 겹치면 빈 글자를 준다.
   alt: string;
 };
