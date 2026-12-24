@@ -3,6 +3,7 @@ import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, type ApolloDriverConfig } from '@nestjs/apollo';
 import { formatGraphQLError } from '#errors';
 import { UsersModule } from './users/users.module.js';
+import { PlacesModule } from './places/places.module.js';
 import { HealthResolver } from './health/health.resolver.js';
 
 @Module({
@@ -17,6 +18,7 @@ import { HealthResolver } from './health/health.resolver.js';
       autoTransformHttpErrors: false,
       includeStacktraceInErrorResponses: false,
     }),
+    PlacesModule,
     UsersModule,
   ],
   providers: [HealthResolver],
