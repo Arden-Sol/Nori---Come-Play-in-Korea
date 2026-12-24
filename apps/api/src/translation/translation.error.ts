@@ -2,7 +2,12 @@ import { AppError } from '#errors';
 
 // 묶음 전체를 보내지 못했다. 장소의 문제가 아니므로 번역 실패로 세지 않는다.
 export class TranslationError extends AppError {
-  constructor(reason: string, cause?: unknown) {
+  constructor(
+    reason: string,
+    cause?: unknown,
+    // 잠시 뒤에 다시 보내면 될 수 있는지. 연결 끊김, 분당 한도, 서버 오류가 해당한다.
+    readonly isTemporary = false,
+  ) {
     super('EXTERNAL_SERVICE_ERROR', {
       message: `Gemini 호출에 실패했습니다: ${reason}`,
       cause,

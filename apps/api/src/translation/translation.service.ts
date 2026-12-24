@@ -137,6 +137,10 @@ export class TranslationService {
       throw new TranslationError(
         status ? `HTTP ${status} ${code ?? ''}`.trim() : '연결하지 못했습니다.',
         error,
+        status === undefined ||
+          status === 408 ||
+          status === 429 ||
+          status >= 500,
       );
     }
   }

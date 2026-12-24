@@ -182,17 +182,19 @@ describe('번역', () => {
   });
 
   test.each([
-    ['분당 한도', 429, 'rate_limit_exceeded'],
-    ['서버 오류', 503, 'service_unavailable'],
-    ['틀린 키', 401, 'authentication'],
+    ['분당 한도', 429, 'rate_limit_exceeded', true],
+    ['서버 오류', 503, 'service_unavailable', true],
+    ['틀린 키', 401, 'authentication', false],
+    ['충전 금액 없음', 402, 'payment_required', false],
   ])(
     '그 밖의 호출 실패는 하루 한도와 구분한다: %s',
-    async (_name, status, code) => {
+    async (_name, status, code, isTemporary) => {
       fail(status, code);
       const error = await service.translatePlaces([palace]).catch((e) => e);
       expect(error).toBeInstanceOf(TranslationError);
       expect(error).not.toBeInstanceOf(TranslationLimitError);
       expect(error.message).toContain(`HTTP ${status} ${code}`);
+      expect(error.isTemporary).toBe(isTemporary);
       expect(inspect(error, { depth: 10 })).not.toContain(KEY);
     },
   );

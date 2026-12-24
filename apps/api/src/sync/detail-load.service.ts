@@ -2,14 +2,9 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { db } from '#prisma/db.js';
 import { TourApiLimitError } from '../tour-api/tour-api.error.js';
 import { TourApiService } from '../tour-api/tour-api.service.js';
+import { sortByPriority } from './item-priority.js';
 import { hashSource } from './source-hash.js';
 
-// 외국인이 많이 찾는 서울, 부산, 제주를 먼저 받는다.
-const PRIORITY_REGIONS: ReadonlySet<string | null> = new Set([
-  '11',
-  '26',
-  '50',
-]);
 // 잇달아 실패하면 TourAPI에 문제가 있는 것이므로 멈춘다.
 const MAX_CONSECUTIVE_FAILURES = 10;
 const PROGRESS_INTERVAL = 100;
@@ -92,18 +87,14 @@ export class DetailLoadService {
       .orderBy((place) => place.sourceModifiedAt.desc())
       .all();
 
-    const priority = (item: Item) => {
-      if (item.type === 'FESTIVAL') return 0;
-      return PRIORITY_REGIONS.has(item.regionCode) ? 1 : 2;
-    };
-    return items
-      .filter(
+    return sortByPriority(
+      items.filter(
         (item) =>
           item.detailModifiedAt?.getTime() !==
             item.sourceModifiedAt.getTime() &&
           (ids === undefined || ids.includes(item.id)),
-      )
-      .toSorted((a, b) => priority(a) - priority(b));
+      ),
+    );
   }
 
   // 한도에 닿으면 바로 멈출 수 있게 차례로 부른다.
