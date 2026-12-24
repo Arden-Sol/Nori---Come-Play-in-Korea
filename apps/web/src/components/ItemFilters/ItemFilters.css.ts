@@ -21,9 +21,9 @@ export const fields = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
   gap: theme.space[12],
+  maxWidth: theme.size.reading,
   '@media': {
-    [media.tablet]: { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' },
-    [media.desktop]: { gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' },
+    [media.tablet]: { gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' },
   },
 });
 
@@ -48,7 +48,15 @@ export const control = style({
   },
 });
 
-export const clear = style({
+export const buttons = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: theme.space[8],
+  // 버튼이 없으면 빈 줄의 간격도 남기지 않는다.
+  selectors: { '&:empty': { display: 'none' } },
+});
+
+export const button = style({
   alignSelf: 'flex-start',
   minHeight: theme.size.touch,
   paddingInline: theme.space[16],
@@ -69,3 +77,8 @@ export const skeleton = style({
   borderRadius: theme.space[8],
   background: theme.color.celadonLight,
 });
+
+export const buttonSkeleton = style([
+  skeleton,
+  { width: '130px', height: theme.size.touch },
+]);

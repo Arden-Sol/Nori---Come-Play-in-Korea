@@ -1,9 +1,12 @@
+import { type Period, readPeriod } from './period';
+
 // 주소에 담는 이름. 고른 차례와 상관없이 이 순서로 적는다.
 const FILTER_NAMES = [
   'q',
   'region',
   'category',
   'status',
+  'period',
   'from',
   'to',
   'sort',
@@ -11,8 +14,9 @@ const FILTER_NAMES = [
 
 // 목록의 조건. 고르지 않은 조건은 넣지 않는다.
 export type ListFilters = {
-  [Name in (typeof FILTER_NAMES)[number]]?: string;
-};
+  [Name in Exclude<(typeof FILTER_NAMES)[number], 'period'>]?:
+    string | undefined;
+} & { period?: Period | undefined };
 
 // 고르는 칸 하나. options에는 API에 보낼 값을 적는다.
 export type SelectField = {
@@ -50,12 +54,18 @@ export function readFilters(
       if (from) filters.from = from;
       if (to) filters.to = to;
     }
+    // 직접 고른 날짜가 있으면 날짜를 쓴다.
+    if (!hasCustomDates(filters)) filters.period = readPeriod(params.period);
   }
   return filters;
 }
 
 export function hasFilters(filters: ListFilters): boolean {
   return FILTER_NAMES.some((name) => filters[name]);
+}
+
+export function hasCustomDates({ from, to }: ListFilters): boolean {
+  return Boolean(from || to);
 }
 
 export function isReversed(from?: string, to?: string): boolean {

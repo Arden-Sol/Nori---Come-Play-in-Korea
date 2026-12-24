@@ -43,8 +43,7 @@ export function ItemList(props: ItemListProps) {
     <Suspense
       fallback={
         <>
-          {/* 두 목록 모두 고르는 칸이 셋이고, 축제에는 날짜 칸이 둘 더 있다. */}
-          <ItemFiltersSkeleton fieldCount={props.hasDates ? 5 : 3} />
+          <ItemFiltersSkeleton hasDates={props.hasDates ?? false} />
           <PageItemsSkeleton />
         </>
       }

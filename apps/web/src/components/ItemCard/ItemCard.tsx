@@ -35,6 +35,7 @@ export function ItemCard({ item }: { item: ItemCardFragment }) {
         {item.status === 'UPCOMING' && (
           <span className={styles.upcoming}>Upcoming</span>
         )}
+        {item.status === 'ENDED' && <span className={styles.ended}>Ended</span>}
         <p className={styles.name}>
           <ItemName name={item.name} nameKo={item.nameKo} />
         </p>

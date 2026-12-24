@@ -45,6 +45,15 @@ const badge = style({
 
 export const ongoing = style([badge, { background: theme.color.celadon }]);
 
+export const ended = style([
+  badge,
+  {
+    borderColor: theme.color.celadonLight,
+    background: theme.color.celadonLight,
+    color: theme.color.textSub,
+  },
+]);
+
 export const upcoming = style([
   badge,
   { borderColor: theme.color.celadonDark, color: theme.color.celadonDark },

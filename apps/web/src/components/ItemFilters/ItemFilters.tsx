@@ -14,6 +14,7 @@ import {
   useState,
 } from 'react';
 import {
+  hasCustomDates,
   hasFilters,
   isReversed,
   listHref,
@@ -21,11 +22,14 @@ import {
   MAX_SEARCH_LENGTH,
   type SelectField,
 } from '@/lib/list-filters';
+import { periodOptions, readPeriod } from '@/lib/period';
 import { primaryButton } from '@/styles/common.css';
 import * as styles from './ItemFilters.css';
 
 // 연도를 한 자리씩 입력하는 동안의 0002년 같은 날짜를 걸러낸다.
 const MIN_DATE = '2000-01-01';
+// 날짜를 직접 골랐을 때 기간 칸에만 보여주는 값. 주소에는 담지 않는다.
+const CUSTOM_DATES = 'custom';
 
 type ItemFiltersProps = {
   basePath: string;
@@ -54,6 +58,7 @@ export function ItemFilters({
   const [search, setSearch] = useDraft(filters.q);
   const [from, setFrom] = useDraft(filters.from);
   const [to, setTo] = useDraft(filters.to);
+  const [isDatesOpen, setIsDatesOpen] = useDatesOpen(hasCustomDates(filters));
   const hasDateError = isReversed(from, to);
 
   // 조건을 바꾸면 첫 페이지부터 다시 보여준다.
@@ -68,14 +73,29 @@ export function ItemFilters({
   // 아직 적용하지 않은 입력값도 함께 지운다.
   function clear() {
     setSearch('');
-    setFrom('');
-    setTo('');
+    closeDates();
     startTransition(() => {
       setCurrent({});
       router.push(basePath, { scroll: false });
     });
     // 누른 버튼이 사라지므로 키보드의 위치를 조건이 있는 곳으로 옮긴다.
     searchArea.current?.focus({ preventScroll: true });
+  }
+
+  // 적용하지 않은 날짜는 버린다.
+  function closeDates(dates: ListFilters = {}) {
+    setFrom(dates.from ?? '');
+    setTo(dates.to ?? '');
+    setIsDatesOpen(false);
+  }
+
+  function changePeriod({ target }: ChangeEvent<HTMLSelectElement>) {
+    closeDates();
+    apply({
+      period: readPeriod(target.value),
+      from: undefined,
+      to: undefined,
+    });
   }
 
   function applySearch(event: FormEvent) {
@@ -92,7 +112,8 @@ export function ItemFilters({
     else setTo(target.value);
     // 날짜를 다 입력하지 않았거나 끝 날짜가 더 빠르면 적용하지 않는다.
     if (!target.validity.valid || isReversed(dates.from, dates.to)) return;
-    apply(dates);
+    // 날짜를 모두 지웠을 때는 고른 기간도 없는 상태가 된다.
+    apply({ ...dates, period: undefined });
   }
 
   function renderSelect({ name, label, defaultLabel, options }: SelectField) {
@@ -142,8 +163,53 @@ export function ItemFilters({
         </form>
         <div className={styles.fields}>
           {selects.filter(({ name }) => name !== 'sort').map(renderSelect)}
-          {hasDates &&
-            (
+          {hasDates && (
+            <div>
+              <label htmlFor={`${id}-period`} className={styles.label}>
+                When
+              </label>
+              <select
+                id={`${id}-period`}
+                value={
+                  hasCustomDates(current)
+                    ? CUSTOM_DATES
+                    : (current.period ?? '')
+                }
+                onChange={changePeriod}
+                className={styles.control}
+              >
+                <option value="">Any time</option>
+                {periodOptions(current.status === 'ENDED').map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+                {hasCustomDates(current) && (
+                  <option value={CUSTOM_DATES}>Custom dates</option>
+                )}
+              </select>
+            </div>
+          )}
+          {selects.filter(({ name }) => name === 'sort').map(renderSelect)}
+        </div>
+        <div className={styles.buttons}>
+          {hasDates && (
+            <button
+              type="button"
+              aria-expanded={isDatesOpen}
+              onClick={() =>
+                isDatesOpen ? closeDates(current) : setIsDatesOpen(true)
+              }
+              className={styles.button}
+            >
+              Choose dates
+            </button>
+          )}
+          {hasFilters(current) && <ClearFiltersButton />}
+        </div>
+        {isDatesOpen && (
+          <div className={styles.fields}>
+            {(
               [
                 ['from', 'From', from],
                 ['to', 'To', to],
@@ -167,15 +233,14 @@ export function ItemFilters({
                 />
               </div>
             ))}
-          {selects.filter(({ name }) => name === 'sort').map(renderSelect)}
-        </div>
+          </div>
+        )}
         {hasDateError && (
           <p id={`${id}-date-error`} role="alert" className={styles.error}>
             The end date is before the start date. Please choose a later end
             date.
           </p>
         )}
-        {hasFilters(current) && <ClearFiltersButton />}
       </search>
       {children}
     </ClearFiltersContext>
@@ -186,14 +251,16 @@ export function ItemFilters({
 export function ClearFiltersButton() {
   const clear = useContext(ClearFiltersContext);
   return (
-    <button type="button" onClick={clear} className={styles.clear}>
+    <button type="button" onClick={clear} className={styles.button}>
       Clear all
     </button>
   );
 }
 
 // 불러오는 동안 검색창과 고르는 칸이 들어갈 자리를 보여준다.
-export function ItemFiltersSkeleton({ fieldCount }: { fieldCount: number }) {
+export function ItemFiltersSkeleton({ hasDates }: { hasDates: boolean }) {
+  // 두 목록 모두 고르는 칸이 셋이고, 축제에는 기간 칸과 날짜를 고르는 버튼이 더 있다.
+  const fieldCount = hasDates ? 4 : 3;
   return (
     <div className={styles.filters} aria-hidden="true">
       <div className={styles.skeleton} />
@@ -202,6 +269,7 @@ export function ItemFiltersSkeleton({ fieldCount }: { fieldCount: number }) {
           <div key={index} className={styles.skeleton} />
         ))}
       </div>
+      {hasDates && <div className={styles.buttonSkeleton} />}
     </div>
   );
 }
@@ -215,4 +283,15 @@ function useDraft(applied = '') {
     setDraft(applied);
   }
   return [draft, setDraft] as const;
+}
+
+// 날짜를 넣은 주소로 옮겨 오면 날짜 칸을 연다. 날짜를 지우는 동안에는 닫지 않는다.
+function useDatesOpen(hasAppliedDates: boolean) {
+  const [isOpen, setIsOpen] = useState(hasAppliedDates);
+  const [previous, setPrevious] = useState(hasAppliedDates);
+  if (hasAppliedDates !== previous) {
+    setPrevious(hasAppliedDates);
+    if (hasAppliedDates) setIsOpen(true);
+  }
+  return [isOpen, setIsOpen] as const;
 }

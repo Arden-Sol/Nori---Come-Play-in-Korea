@@ -3,6 +3,7 @@ import { graphql } from '@/gql';
 import type { FestivalSort, FestivalStatus } from '@/gql/graphql';
 import { graphqlClient } from '@/lib/graphql';
 import type { ListFilters } from '@/lib/list-filters';
+import { periodDates } from '@/lib/period';
 import { pageLayout, pageTitle } from '@/styles/common.css';
 
 const FestivalsQuery = graphql(`
@@ -57,16 +58,16 @@ const SORT_FIELD = {
 
 async function loadFestivals(
   page: number,
-  { q, region, status, from, to, sort }: ListFilters,
+  { q, region, status, period, from, to, sort }: ListFilters,
 ) {
+  const dates = period ? periodDates(period, status === 'ENDED') : { from, to };
   const data = await graphqlClient.request(FestivalsQuery, {
     page,
     search: q,
     region,
     // 위에 적은 값만 조건에 담긴다.
     status: status as FestivalStatus | undefined,
-    from,
-    to,
+    ...dates,
     sort: sort as FestivalSort | undefined,
   });
   return data.festivals;
