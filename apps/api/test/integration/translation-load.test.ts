@@ -5,10 +5,11 @@ import {
   TranslationError,
   TranslationLimitError,
 } from '#src/translation/translation.error.js';
-import type {
-  PlaceSource,
-  Translation,
-  TranslationService,
+import {
+  ITEM_BATCH_SIZE,
+  type PlaceSource,
+  type Translation,
+  type TranslationService,
 } from '#src/translation/translation.service.js';
 import { db, resetDb } from './test-db.js';
 
@@ -146,8 +147,8 @@ describe('번역 저장', () => {
 
   test('아이템은 상세 정보를 받은 것만 정한 순서로, 나머지는 따로 번역한다', async () => {
     const later = new Date('2026-12-05T00:00:00Z');
-    // 한 묶음이 10건이므로 순서를 볼 수 있게 10건씩 만든다.
-    for (let n = 0; n < 10; n += 1) {
+    // 순서를 볼 수 있게 한 묶음만큼씩 만든다.
+    for (let n = 0; n < ITEM_BATCH_SIZE; n += 1) {
       await createItem(10 + n, { regionCode: '51' });
       await createItem(20 + n, { regionCode: '26' });
       await createItem(30 + n, { type: 'FESTIVAL', regionCode: '51' });
@@ -163,7 +164,9 @@ describe('번역 저장', () => {
     expect(sentIds(gemini.translateItems).map(([first]) => first)).toEqual([
       30, 20, 10,
     ]);
-    expect(sentIds(gemini.translateItems).flat()).toHaveLength(30);
+    expect(sentIds(gemini.translateItems).flat()).toHaveLength(
+      ITEM_BATCH_SIZE * 3,
+    );
     expect(gemini.translatePlaces).not.toHaveBeenCalled();
 
     await service.translatePlaces();

@@ -164,6 +164,31 @@ describe('번역', () => {
   });
 
   test.each([
+    ['주소', { ...itemAnswer, address: '116 Sajik-ro, Jongno-gu, Seoul' }],
+    [
+      '시간',
+      {
+        ...itemAnswer,
+        visitInfo: { ...itemAnswer.visitInfo, hours: '09:00-19:00' },
+      },
+    ],
+    [
+      '요금',
+      {
+        ...itemAnswer,
+        visitInfo: { ...itemAnswer.visitInfo, fee: '30,000 won' },
+      },
+    ],
+  ])('%s의 숫자가 원문과 다르면 그곳만 뺀다', async (_name, answer) => {
+    reply([answer, { ...cafeAnswer, description: null, visitInfo: null }]);
+    const result = await service.translateItems([
+      item,
+      { ...cafe, descriptionKo: null, visitInfoKo: null },
+    ]);
+    expect([...result.keys()]).toEqual([2]);
+  });
+
+  test.each([
     ['JSON이 아님', () => reply('[{"id": 1')],
     ['목록이 아님', () => reply({ id: 1 })],
     ['답이 중간에 끊김', () => reply([palaceAnswer], 'incomplete')],

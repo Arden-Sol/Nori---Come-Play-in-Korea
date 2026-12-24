@@ -6,15 +6,15 @@ import {
   TranslationLimitError,
 } from '../translation/translation.error.js';
 import {
+  ITEM_BATCH_SIZE,
   type ItemSource,
+  PLACE_BATCH_SIZE,
   type Translations,
   TranslationService,
 } from '../translation/translation.service.js';
 import { sortByPriority } from './item-priority.js';
 
 const LANGUAGE = 'en';
-const ITEM_BATCH_SIZE = 10;
-const PLACE_BATCH_SIZE = 50;
 
 // 분당 한도를 넘지 않게 요청 사이에 쉰다.
 const REQUEST_INTERVAL_MS = 5_000;

@@ -2,6 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import { Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
 import { config } from '#config';
+import { findMissingNumbers } from './number-check.js';
 import {
   TranslationError,
   TranslationLimitError,
@@ -13,6 +14,10 @@ import {
   PLACE_FORMAT,
   VISIT_INFO_KEYS,
 } from './translation.schema.js';
+
+// 한 번에 보내는 수. 설명은 길어서 많이 보내면 숫자가 틀리기 쉽다.
+export const ITEM_BATCH_SIZE = 5;
+export const PLACE_BATCH_SIZE = 50;
 
 const TIMEOUT_MS = 180_000;
 const HANGUL = /[ㄱ-ㅎㅏ-ㅣ가-힣]/;
@@ -53,7 +58,7 @@ export type Translations = Map<number, Translation>;
 export class TranslationService {
   private readonly logger = new Logger(TranslationService.name);
 
-  // 이름과 주소를 번역한다. 한 번에 50곳씩 보낸다.
+  // 이름과 주소를 번역한다.
   translatePlaces(places: readonly PlaceSource[]): Promise<Translations> {
     return this.translate(
       places.map(({ id, nameKo, addressKo }) => ({
@@ -69,7 +74,7 @@ export class TranslationService {
     );
   }
 
-  // 이름, 주소, 설명, 방문 정보를 번역한다. 한 번에 10건씩 보낸다.
+  // 이름, 주소, 설명, 방문 정보를 번역한다.
   translateItems(items: readonly ItemSource[]): Promise<Translations> {
     return this.translate(items, ITEM_PROMPT, ITEM_FORMAT, (item) => ({
       id: item.id,
@@ -117,6 +122,8 @@ export class TranslationService {
             mime_type: 'application/json',
             schema: format,
           },
+          // 생각하지 않고 답하면 숫자나 뜻이 바뀌는 일이 있어 조금 생각하게 한다.
+          generation_config: { thinking_level: 'low' },
           // 보낸 내용을 Google 서버에 남기지 않는다.
           store: false,
           // 하루 요청 수를 셀 수 있게 한 번에 한 요청만 보낸다.
@@ -160,7 +167,15 @@ export class TranslationService {
       // 같은 번호가 두 번 오면 어느 쪽이 맞는지 알 수 없다.
       if (found.length !== 1) continue;
       const translation = matchSource(source, found[0]);
-      if (translation) translations.set(source.id, translation);
+      if (!translation) continue;
+      const missing = findWrongNumbers(source, translation);
+      if (missing.length > 0) {
+        this.logger.warn(
+          `${source.id} ${source.nameKo} 번역에 원문의 숫자가 없습니다: ${missing.join(', ')}`,
+        );
+        continue;
+      }
+      translations.set(source.id, translation);
     }
     return translations;
   }
@@ -191,6 +206,16 @@ function matchSource(
     description,
     visitInfo: Object.keys(visitInfo).length > 0 ? visitInfo : null,
   };
+}
+
+// 시간이나 요금, 주소가 틀리면 방문객이 헛걸음하므로 숫자가 원문과 같은지 본다.
+function findWrongNumbers(source: ItemSource, english: Translation): string[] {
+  return [
+    ...findMissingNumbers(source.addressKo ?? '', english.address ?? ''),
+    ...Object.entries(english.visitInfo ?? {}).flatMap(([key, text]) =>
+      findMissingNumbers(source.visitInfoKo?.[key] ?? '', text),
+    ),
+  ];
 }
 
 const apiErrorSchema = z.object({
