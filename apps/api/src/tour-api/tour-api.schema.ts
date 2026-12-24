@@ -1,0 +1,157 @@
+import { z } from 'zod';
+
+const TYPE_BY_CONTENT_TYPE_ID = {
+  '12': 'ATTRACTION',
+  '14': 'CULTURE',
+  '15': 'FESTIVAL',
+  '25': 'TRAVEL_COURSE',
+  '28': 'LEISURE',
+  '32': 'ACCOMMODATION',
+  '38': 'SHOPPING',
+  '39': 'RESTAURANT',
+} as const;
+
+export type TourPlaceType =
+  (typeof TYPE_BY_CONTENT_TYPE_ID)[keyof typeof TYPE_BY_CONTENT_TYPE_ID];
+
+export const CONTENT_TYPE_ID = { ATTRACTION: '12', FESTIVAL: '15' } as const;
+
+const requiredText = z.coerce.string().trim().min(1);
+
+// TourAPI는 정보가 없는 항목을 빈 글자로 준다.
+const optionalText = z
+  .union([z.string(), z.number()])
+  .nullish()
+  .transform((value) => String(value ?? '').trim() || null);
+
+const coordinate = optionalText.transform((value) => Number(value) || null);
+
+// 20261224 -> 2026-12-24
+const date = z.coerce
+  .string()
+  .regex(/^\d{8}$/)
+  .transform((value) => value.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3'));
+
+// 한국 시간 20261224093000 -> Date
+const dateTime = z.coerce
+  .string()
+  .regex(/^\d{14}$/)
+  .transform(
+    (value) =>
+      new Date(
+        value.replace(
+          /(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/,
+          '$1-$2-$3T$4:$5:$6+09:00',
+        ),
+      ),
+  );
+
+const contentId = z.coerce.number().int().positive();
+
+export const placeSchema = z
+  .object({
+    contentid: contentId,
+    contenttypeid: z.coerce
+      .string()
+      .pipe(z.enum(Object.keys(TYPE_BY_CONTENT_TYPE_ID) as ['12'])),
+    title: requiredText,
+    addr1: optionalText,
+    addr2: optionalText,
+    mapx: coordinate,
+    mapy: coordinate,
+    lDongRegnCd: optionalText,
+    lDongSignguCd: optionalText,
+    lclsSystm1: optionalText,
+    lclsSystm2: optionalText,
+    lclsSystm3: optionalText,
+    firstimage: optionalText,
+    cpyrhtDivCd: optionalText,
+    modifiedtime: dateTime,
+    showflag: optionalText,
+  })
+  .transform((item) => ({
+    id: item.contentid,
+    type: TYPE_BY_CONTENT_TYPE_ID[item.contenttypeid] as TourPlaceType,
+    name: item.title,
+    address: [item.addr1, item.addr2].filter(Boolean).join(' ') || null,
+    latitude: item.mapy,
+    longitude: item.mapx,
+    regionCode: item.lDongRegnCd,
+    sigunguCode: item.lDongSignguCd,
+    category1: item.lclsSystm1,
+    category2: item.lclsSystm2,
+    category3: item.lclsSystm3,
+    imageUrl: item.firstimage,
+    imageCopyright: item.cpyrhtDivCd,
+    modifiedAt: item.modifiedtime,
+    isHidden: item.showflag === '0',
+  }));
+
+export const festivalPeriodSchema = z
+  .object({ contentid: contentId, eventstartdate: date, eventenddate: date })
+  .transform((item) => ({
+    id: item.contentid,
+    startDate: item.eventstartdate,
+    endDate: item.eventenddate,
+  }));
+
+export const commonSchema = z
+  .object({
+    overview: optionalText,
+    homepage: optionalText,
+    tel: optionalText,
+  })
+  .transform((item) => ({
+    description: item.overview,
+    homepage: item.homepage,
+    contact: item.tel,
+  }));
+
+export const attractionIntroSchema = z
+  .object({
+    usetime: optionalText,
+    restdate: optionalText,
+    parking: optionalText,
+    infocenter: optionalText,
+  })
+  .transform((item) => ({
+    hours: item.usetime,
+    closedDays: item.restdate,
+    parking: item.parking,
+    contact: item.infocenter,
+  }));
+
+export const festivalIntroSchema = z
+  .object({
+    eventplace: optionalText,
+    playtime: optionalText,
+    usetimefestival: optionalText,
+  })
+  .transform((item) => ({
+    venue: item.eventplace,
+    hours: item.playtime,
+    fee: item.usetimefestival,
+  }));
+
+export const infoSchema = z
+  .object({ infoname: optionalText, infotext: optionalText })
+  .transform((item) => ({ name: item.infoname, text: item.infotext }));
+
+export const imageSchema = z
+  .object({ originimgurl: requiredText, cpyrhtDivCd: optionalText })
+  .transform((item) => ({
+    url: item.originimgurl,
+    copyright: item.cpyrhtDivCd,
+  }));
+
+export type TourPlace = z.output<typeof placeSchema>;
+export type FestivalPeriod = z.output<typeof festivalPeriodSchema>;
+
+// 결과가 없으면 items가 목록이 아니라 빈 글자로 온다.
+export const bodySchema = z.object({
+  totalCount: z.coerce.number().int().nonnegative(),
+  items: z.union([
+    z.object({ item: z.array(z.unknown()) }).transform(({ item }) => item),
+    z.literal('').transform((): unknown[] => []),
+  ]),
+});
