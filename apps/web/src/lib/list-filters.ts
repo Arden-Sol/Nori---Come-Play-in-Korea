@@ -24,6 +24,8 @@ export type SelectField = {
   label: string;
   // 아무것도 고르지 않았을 때 보여줄 글
   defaultLabel: string;
+  // 종료된 축제를 고른 동안 defaultLabel 대신 보여줄 글
+  endedLabel?: string;
   options: readonly { value: string; label: string }[];
 };
 

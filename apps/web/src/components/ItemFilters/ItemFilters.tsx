@@ -60,6 +60,7 @@ export function ItemFilters({
   const [to, setTo] = useDraft(filters.to);
   const [isDatesOpen, setIsDatesOpen] = useDatesOpen(hasCustomDates(filters));
   const hasDateError = isReversed(from, to);
+  const isEnded = current.status === 'ENDED';
 
   // 조건을 바꾸면 첫 페이지부터 다시 보여준다.
   function apply(changes: ListFilters) {
@@ -116,7 +117,13 @@ export function ItemFilters({
     apply({ ...dates, period: undefined });
   }
 
-  function renderSelect({ name, label, defaultLabel, options }: SelectField) {
+  function renderSelect({
+    name,
+    label,
+    defaultLabel,
+    endedLabel = defaultLabel,
+    options,
+  }: SelectField) {
     return (
       <div key={name}>
         <label htmlFor={`${id}-${name}`} className={styles.label}>
@@ -128,7 +135,7 @@ export function ItemFilters({
           onChange={(event) => apply({ [name]: event.target.value })}
           className={styles.control}
         >
-          <option value="">{defaultLabel}</option>
+          <option value="">{isEnded ? endedLabel : defaultLabel}</option>
           {options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -179,7 +186,7 @@ export function ItemFilters({
                 className={styles.control}
               >
                 <option value="">Any time</option>
-                {periodOptions(current.status === 'ENDED').map((option) => (
+                {periodOptions(isEnded).map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>

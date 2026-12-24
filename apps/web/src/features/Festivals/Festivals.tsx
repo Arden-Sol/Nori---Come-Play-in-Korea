@@ -50,6 +50,7 @@ const SORT_FIELD = {
   name: 'sort',
   label: 'Sort by',
   defaultLabel: 'Ongoing first',
+  endedLabel: 'Recently ended',
   options: [
     { value: 'END_DATE', label: 'End date' },
     { value: 'NAME', label: 'Name (A–Z)' },
