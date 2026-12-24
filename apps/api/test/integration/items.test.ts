@@ -260,6 +260,134 @@ describe('아이템 목록과 상세', () => {
     expect(await service.getItem(1, TODAY)).toMatchObject({ status: 'ENDED' });
   });
 
+  describe('검색', () => {
+    async function saveNamed(
+      id: number,
+      place: Omit<PlaceInput, 'id'>,
+      translation: { name: string; address?: string },
+      language = 'en',
+    ) {
+      await savePlace({ id, ...place }, { isTranslated: false });
+      await PlaceTranslation.create({
+        placeId: id,
+        language,
+        sourceHash: 'a1b2',
+        ...translation,
+      });
+    }
+
+    const search = async (text: string) =>
+      ids(await service.listAttractions({ ...FIRST_PAGE, search: text }));
+
+    test.each([
+      ['영어 이름', 'Gyeongbokgung', [1]],
+      ['영어 주소', 'Sajik-ro', [1]],
+      ['한글 이름', '경복궁', [1]],
+      ['한글 주소', '사직로', [1]],
+      ['대소문자가 다른 검색어', 'gYEONGBOKGUNG', [1]],
+      ['표기가 조금 다른 여러 단어', 'Gyeongbok Palace', [1]],
+      ['순서가 다른 여러 단어', 'palace  gyeongbok', [1]],
+      ['이름과 주소에 나뉘어 있는 단어', 'Palace Jongno-gu', [1, 2]],
+      ['영어와 한글을 섞은 검색어', '종로구 changdeok', [2]],
+      ['한 단어라도 없는 검색어', 'Gyeongbok Busan', []],
+      ['서로 다른 아이템에 있는 단어', 'Gyeongbokgung Changdeokgung', []],
+      ['빈 검색어', '', [1, 2, 3]],
+    ])('%s로 찾는다: %s', async (_name, text, expected) => {
+      await saveNamed(
+        1,
+        { nameKo: '경복궁', addressKo: '서울특별시 종로구 사직로 161' },
+        {
+          name: 'Gyeongbokgung Palace',
+          address: '161 Sajik-ro, Jongno-gu, Seoul',
+        },
+      );
+      await saveNamed(
+        2,
+        { nameKo: '창덕궁', addressKo: '서울특별시 종로구 율곡로 99' },
+        {
+          name: 'Changdeokgung Palace',
+          address: '99 Yulgok-ro, Jongno-gu, Seoul',
+        },
+      );
+      // 주소가 없는 아이템
+      await saveNamed(3, { nameKo: '해변' }, { name: 'Beach' });
+
+      expect(await search(text)).toEqual(expected);
+    });
+
+    test.each([
+      ['%', [1]],
+      ['100%', [1]],
+      ['_', [2]],
+      ['a_b', [2]],
+      ['\\', [3]],
+      ["'", [4]],
+    ])('기호를 글자 그대로 찾는다: %s', async (text, expected) => {
+      await saveNamed(1, {}, { name: '100% Farm' });
+      await saveNamed(2, {}, { name: 'a_b House' });
+      await saveNamed(3, {}, { name: 'a\\b House' });
+      await saveNamed(4, {}, { name: "King's Garden" });
+      await saveNamed(5, {}, { name: 'acb 100 House' });
+
+      expect(await search(text)).toEqual(expected);
+    });
+
+    test('번역 전이거나 숨긴 아이템, 다른 종류의 장소는 찾지 않는다', async () => {
+      const nameKo = '경복궁';
+      await savePlace({ id: 1, nameKo }, { isTranslated: false });
+      await savePlace({ id: 2, nameKo, isHidden: true });
+      await savePlace({ id: 3, nameKo, type: 'RESTAURANT' });
+      await saveNamed(4, { nameKo }, { name: 'Gyeongbokgung' }, 'ja');
+      await savePlace({ id: 5, nameKo });
+      // 영어가 아닌 번역의 이름으로는 찾지 않는다.
+      await PlaceTranslation.create({
+        placeId: 5,
+        language: 'ja',
+        name: 'Keifukukyu',
+        sourceHash: 'a1b2',
+      });
+
+      expect(await search('경복궁')).toEqual([5]);
+      expect(await search('Keifukukyu')).toEqual([]);
+    });
+
+    test('축제도 같은 방법으로 찾고, 끝난 축제는 없다', async () => {
+      const festival = { type: 'FESTIVAL', nameKo: '빛축제' } as const;
+      const dates = { startDate: TODAY, endDate: TODAY };
+      await saveNamed(1, { ...festival, ...dates }, { name: 'Light Festival' });
+      await saveNamed(
+        2,
+        { ...festival, startDate: '2026-12-01', endDate: '2026-12-23' },
+        { name: 'Light Festival' },
+      );
+      await saveNamed(3, { type: 'FESTIVAL', ...dates }, { name: 'Ice Show' });
+
+      for (const text of ['light', '빛축제']) {
+        const found = await service.listFestivals(
+          { ...FIRST_PAGE, search: text },
+          TODAY,
+        );
+        expect(ids(found)).toEqual([1]);
+        expect(found.totalCount).toBe(1);
+      }
+    });
+
+    test('건수와 페이지도 찾은 것만 센다', async () => {
+      for (const id of [1, 2, 3]) {
+        await saveNamed(id, {}, { name: `Palace ${id}` });
+      }
+      await saveNamed(4, {}, { name: 'Beach' });
+
+      expect(
+        await service.listAttractions({
+          page: 2,
+          pageSize: 2,
+          search: 'palace',
+        }),
+      ).toMatchObject({ items: [{ id: 3 }], totalPages: 2, totalCount: 3 });
+    });
+  });
+
   describe('GraphQL', () => {
     let app: INestApplication;
 
@@ -335,6 +463,43 @@ describe('아이템 목록과 상세', () => {
             page: [expect.any(String)],
             pageSize: [expect.any(String)],
           },
+        });
+      },
+    );
+
+    test('검색어의 앞뒤 공백을 빼고 두 목록에서 찾는다', async () => {
+      await savePlace({ id: 1, nameKo: '경복궁' });
+      await savePlace({ id: 2 });
+      await savePlace({
+        id: 3,
+        type: 'FESTIVAL',
+        nameKo: '경복궁 축제',
+        startDate: '2026-12-01',
+        endDate: '2999-12-31',
+      });
+
+      expect(
+        await send(
+          '{ attractions(search: " 경복궁 ") { items { id } } festivals(search: " 경복궁 ") { items { id } } }',
+        ),
+      ).toEqual({
+        data: {
+          attractions: { items: [{ id: 1 }] },
+          festivals: { items: [{ id: 3 }] },
+        },
+      });
+    });
+
+    test.each(['festivals', 'attractions'])(
+      '%s에 100자가 넘는 검색어를 보내면 BAD_USER_INPUT이다',
+      async (name) => {
+        const { errors } = await send(
+          `{ ${name}(search: "${'a'.repeat(101)}") { page } }`,
+        );
+        expect(errors).toHaveLength(1);
+        expect(errors[0].extensions).toEqual({
+          code: 'BAD_USER_INPUT',
+          details: { search: [expect.any(String)] },
         });
       },
     );

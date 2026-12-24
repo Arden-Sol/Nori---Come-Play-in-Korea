@@ -2,7 +2,7 @@ import { Inject } from '@nestjs/common';
 import { Args, Int, Query, Resolver } from '@nestjs/graphql';
 import { Item, ItemPage } from './item.model.js';
 import { ItemsService } from './items.service.js';
-import { PageArgs, parsePageArgs } from './page-args.js';
+import { ListArgs, parseListArgs } from './list-args.js';
 
 @Resolver(() => Item)
 export class ItemsResolver {
@@ -11,13 +11,13 @@ export class ItemsResolver {
   ) {}
 
   @Query(() => ItemPage, { description: '진행 중이거나 예정된 축제' })
-  festivals(@Args() args: PageArgs): Promise<ItemPage> {
-    return this.itemsService.listFestivals(parsePageArgs(args));
+  festivals(@Args() args: ListArgs): Promise<ItemPage> {
+    return this.itemsService.listFestivals(parseListArgs(args));
   }
 
   @Query(() => ItemPage, { description: '관광지' })
-  attractions(@Args() args: PageArgs): Promise<ItemPage> {
-    return this.itemsService.listAttractions(parsePageArgs(args));
+  attractions(@Args() args: ListArgs): Promise<ItemPage> {
+    return this.itemsService.listAttractions(parseListArgs(args));
   }
 
   @Query(() => Item, { description: '축제나 관광지 하나' })

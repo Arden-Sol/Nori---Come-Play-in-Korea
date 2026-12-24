@@ -17,14 +17,14 @@ export class PageArgs {
   pageSize: number;
 }
 
-const pageArgsSchema = z.object({
+export const pageArgsSchema = z.object({
   page: z.number().int().min(1),
   pageSize: z.number().int().min(1).max(MAX_PAGE_SIZE),
 });
 
 // 전역 검증 파이프는 GraphQL로 받은 값을 검사하지 않으므로 여기서 검사한다.
-export function parsePageArgs(args: PageArgs): PageArgs {
-  const result = pageArgsSchema.safeParse(args);
+export function parseArgs<T>(schema: z.ZodType<T>, args: unknown): T {
+  const result = schema.safeParse(args);
   if (!result.success) {
     throw new AppError('BAD_USER_INPUT', {
       message: ERROR_MESSAGE.VALIDATION_FAILED,

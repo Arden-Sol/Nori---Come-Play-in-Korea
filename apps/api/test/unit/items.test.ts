@@ -2,7 +2,7 @@ import { AppError } from '#errors';
 import { festivalStatus } from '#src/places/festival-status.js';
 import { categoryLabel, regionLabel } from '#src/places/item-labels.js';
 import { ItemType } from '#src/places/item.model.js';
-import { parsePageArgs } from '#src/places/page-args.js';
+import { type ListArgs, parseListArgs } from '#src/places/list-args.js';
 import { toVisitInfo } from '#src/places/visit-info.js';
 
 describe('축제의 진행 상태', () => {
@@ -70,7 +70,7 @@ describe('페이지 값 검사', () => {
     { page: 1, pageSize: 1 },
     { page: 999, pageSize: 24 },
   ])('범위 안의 값은 그대로 쓴다: %o', (args) => {
-    expect(parsePageArgs(args)).toEqual(args);
+    expect(parseListArgs(args)).toEqual(args);
   });
 
   test.each([
@@ -80,15 +80,47 @@ describe('페이지 값 검사', () => {
     [{ page: 1, pageSize: 25 }, ['pageSize']],
     [{ page: 0, pageSize: 25 }, ['page', 'pageSize']],
   ])('벗어나면 문제가 된 항목을 알린다: %o', (args, fields) => {
-    let error: unknown;
-    try {
-      parsePageArgs(args);
-    } catch (caught) {
-      error = caught;
-    }
-    expect(error).toBeInstanceOf(AppError);
-    const { code, details } = error as AppError;
-    expect(code).toBe('BAD_USER_INPUT');
-    expect(Object.keys(details as object)).toEqual(fields);
+    expect(wrongFields(args)).toEqual(fields);
   });
 });
+
+describe('검색어 검사', () => {
+  const parse = (search?: string | null) =>
+    parseListArgs({ page: 1, pageSize: 24, search }).search;
+
+  test('넣지 않아도 되고, 앞뒤 공백을 뺀다', () => {
+    expect(parse()).toBeUndefined();
+    expect(parse(null)).toBeNull();
+    expect(parse('   ')).toBe('');
+    expect(parse('  Seoul  Palace ')).toBe('Seoul  Palace');
+  });
+
+  test('자음과 모음으로 나뉜 한글을 합친다', () => {
+    expect(parse('경복궁'.normalize('NFD'))).toBe('경복궁');
+  });
+
+  test('공백을 빼고 100자까지 받는다', () => {
+    const longest = 'a'.repeat(100);
+    expect(parse(` ${longest} `)).toBe(longest);
+  });
+
+  test.each([
+    ['101자', 'a'.repeat(101)],
+    ['DB에 넣을 수 없는 문자', 'a\0b'],
+  ])('%s는 받지 않는다', (_name, search) => {
+    expect(wrongFields({ page: 1, pageSize: 24, search })).toEqual(['search']);
+  });
+});
+
+function wrongFields(args: ListArgs): string[] {
+  let error: unknown;
+  try {
+    parseListArgs(args);
+  } catch (caught) {
+    error = caught;
+  }
+  expect(error).toBeInstanceOf(AppError);
+  const { code, details } = error as AppError;
+  expect(code).toBe('BAD_USER_INPUT');
+  return Object.keys(details as object);
+}
