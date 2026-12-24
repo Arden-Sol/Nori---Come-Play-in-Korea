@@ -1,5 +1,5 @@
 import { Inject } from '@nestjs/common';
-import { Args, Query, Resolver } from '@nestjs/graphql';
+import { Args, Int, Query, Resolver } from '@nestjs/graphql';
 import { Item, ItemPage } from './item.model.js';
 import { ItemsService } from './items.service.js';
 import { PageArgs, parsePageArgs } from './page-args.js';
@@ -18,5 +18,10 @@ export class ItemsResolver {
   @Query(() => ItemPage, { description: '관광지' })
   attractions(@Args() args: PageArgs): Promise<ItemPage> {
     return this.itemsService.listAttractions(parsePageArgs(args));
+  }
+
+  @Query(() => Item, { description: '축제나 관광지 하나' })
+  item(@Args('id', { type: () => Int }) id: number): Promise<Item> {
+    return this.itemsService.getItem(id);
   }
 }

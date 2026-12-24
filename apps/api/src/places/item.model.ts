@@ -10,6 +10,15 @@ registerEnumType(ItemType, { name: 'ItemType' });
 registerEnumType(FestivalStatus, { name: 'FestivalStatus' });
 
 @ObjectType()
+export class VisitInfoEntry {
+  @Field(() => String, { description: '항목의 영어 이름' })
+  label: string;
+
+  @Field(() => String, { description: '영어 내용' })
+  text: string;
+}
+
+@ObjectType()
 export class Item {
   @Field(() => Int, { description: 'TourAPI 콘텐츠 ID' })
   id: number;
@@ -23,11 +32,17 @@ export class Item {
   @Field(() => String, { description: '한글 이름' })
   nameKo: string;
 
+  @Field(() => String, { nullable: true, description: '영어 주소' })
+  address: string | null;
+
   @Field(() => String, { nullable: true, description: '시·도의 영어 이름' })
   region: string | null;
 
   @Field(() => String, { nullable: true, description: '대표 사진의 주소' })
   imageUrl: string | null;
+
+  @Field(() => [String], { description: '추가 사진의 주소' })
+  images: string[];
 
   @Field(() => String, {
     nullable: true,
@@ -52,6 +67,17 @@ export class Item {
     description: '관광지만. 분류의 영어 이름',
   })
   category: string | null;
+
+  @Field(() => String, { nullable: true, description: '영어 설명' })
+  description: string | null;
+
+  @Field(() => [VisitInfoEntry], {
+    description: '방문 정보. 비어 있는 항목은 넣지 않는다.',
+  })
+  visitInfo: VisitInfoEntry[];
+
+  @Field(() => String, { nullable: true, description: '홈페이지 주소' })
+  homepageUrl: string | null;
 }
 
 @ObjectType()

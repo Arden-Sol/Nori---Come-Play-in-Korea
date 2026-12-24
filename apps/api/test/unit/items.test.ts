@@ -1,7 +1,9 @@
 import { AppError } from '#errors';
 import { festivalStatus } from '#src/places/festival-status.js';
 import { categoryLabel, regionLabel } from '#src/places/item-labels.js';
+import { ItemType } from '#src/places/item.model.js';
 import { parsePageArgs } from '#src/places/page-args.js';
+import { toVisitInfo } from '#src/places/visit-info.js';
 
 describe('축제의 진행 상태', () => {
   const status = (today: string) =>
@@ -28,6 +30,38 @@ describe('지역과 분류의 영어 이름', () => {
     expect(regionLabel('99')).toBeNull();
     expect(categoryLabel(null)).toBeNull();
     expect(categoryLabel('SH')).toBeNull();
+  });
+});
+
+describe('방문 정보', () => {
+  const visitInfo = {
+    contact: 'contact',
+    parking: 'parking',
+    fee: 'fee',
+    closedDays: 'closedDays',
+    hours: 'hours',
+    venue: 'venue',
+  };
+
+  test.each([
+    [ItemType.FESTIVAL, ['venue', 'hours', 'fee', 'contact']],
+    [ItemType.ATTRACTION, ['hours', 'closedDays', 'fee', 'parking', 'contact']],
+  ])('%s의 항목만 정해진 순서로 보여준다', (type, expected) => {
+    expect(toVisitInfo(type, visitInfo).map(({ text }) => text)).toEqual(
+      expected,
+    );
+  });
+
+  test('비어 있는 항목은 넣지 않는다', () => {
+    expect(
+      toVisitInfo(ItemType.ATTRACTION, {
+        hours: ' 09:00–18:00 ',
+        closedDays: null,
+        fee: '',
+        parking: '  ',
+      }),
+    ).toEqual([{ label: 'Hours', text: '09:00–18:00' }]);
+    expect(toVisitInfo(ItemType.FESTIVAL, null)).toEqual([]);
   });
 });
 

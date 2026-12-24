@@ -6,7 +6,7 @@ import { AppModule } from '#src/app.module.js';
 import { ItemsService } from '#src/places/items.service.js';
 import { db, resetDb } from './test-db.js';
 
-const { Place, PlaceTranslation } = db.orm.public;
+const { Place, PlaceImage, PlaceTranslation } = db.orm.public;
 
 const TODAY = '2026-12-24';
 const FIRST_PAGE = { page: 1, pageSize: 24 };
@@ -45,7 +45,7 @@ const saveFestival = (
 const ids = ({ items }: { items: { id: number }[] }) =>
   items.map(({ id }) => id);
 
-describe('아이템 목록', () => {
+describe('아이템 목록과 상세', () => {
   const service = new ItemsService();
 
   beforeEach(resetDb);
@@ -144,12 +144,17 @@ describe('아이템 목록', () => {
         type: 'ATTRACTION',
         name: 'Place 1',
         nameKo: '경복궁',
+        address: null,
         region: 'Seoul',
         imageUrl: 'https://example.com/1.jpg',
+        images: [],
         startDate: null,
         endDate: null,
         status: null,
         category: 'History',
+        description: null,
+        visitInfo: [],
+        homepageUrl: null,
       },
       expect.objectContaining({ id: 2, region: null, category: null }),
     ]);
@@ -194,6 +199,67 @@ describe('아이템 목록', () => {
     ]);
   });
 
+  test('상세에는 영어로 번역한 내용과 추가 사진을 순서대로 담는다', async () => {
+    const imageUrl = 'https://example.com/main.jpg';
+    await savePlace(
+      {
+        id: 1,
+        type: 'FESTIVAL',
+        nameKo: '빛축제',
+        addressKo: '서울',
+        descriptionKo: '한글 설명',
+        visitInfoKo: { fee: '무료', hours: '종일' },
+        homepageUrl: 'https://example.com',
+        regionCode: '11',
+        imageUrl,
+        startDate: TODAY,
+        endDate: TODAY,
+      },
+      { isTranslated: false },
+    );
+    await PlaceTranslation.create({
+      placeId: 1,
+      language: 'en',
+      name: 'Light Festival',
+      address: 'Seoul',
+      description: 'English description',
+      visitInfo: { fee: 'Free', hours: null },
+      sourceHash: 'a1b2',
+    });
+    const images = [
+      'https://example.com/2.jpg',
+      imageUrl,
+      'https://a.kr/1.jpg',
+    ];
+    for (const [index, url] of images.entries()) {
+      await PlaceImage.create({ placeId: 1, url, sortOrder: 2 - index });
+    }
+
+    expect(await service.getItem(1, TODAY)).toEqual({
+      id: 1,
+      type: 'FESTIVAL',
+      name: 'Light Festival',
+      nameKo: '빛축제',
+      address: 'Seoul',
+      region: 'Seoul',
+      imageUrl,
+      images: ['https://a.kr/1.jpg', 'https://example.com/2.jpg'],
+      startDate: TODAY,
+      endDate: TODAY,
+      status: 'ONGOING',
+      category: null,
+      description: 'English description',
+      visitInfo: [{ label: 'Admission', text: 'Free' }],
+      homepageUrl: 'https://example.com',
+    });
+  });
+
+  test('목록에 없는 끝난 축제도 상세는 볼 수 있다', async () => {
+    await saveFestival(1, '2026-12-01', '2026-12-23');
+
+    expect(await service.getItem(1, TODAY)).toMatchObject({ status: 'ENDED' });
+  });
+
   describe('GraphQL', () => {
     let app: INestApplication;
 
@@ -234,6 +300,26 @@ describe('아이템 목록', () => {
         totalPages: 0,
         totalCount: 0,
       });
+    });
+
+    test('상세를 돌려준다', async () => {
+      await savePlace({ id: 1 });
+
+      expect(
+        await send('{ item(id: 1) { name visitInfo { label text } } }'),
+      ).toEqual({ data: { item: { name: 'Place 1', visitInfo: [] } } });
+    });
+
+    test('없거나, 번역 전이거나, 숨겼거나, 아이템이 아니면 NOT_FOUND다', async () => {
+      await savePlace({ id: 1 }, { isTranslated: false });
+      await savePlace({ id: 2, isHidden: true });
+      await savePlace({ id: 3, type: 'RESTAURANT' });
+
+      for (const id of [1, 2, 3, 999]) {
+        const { errors } = await send(`{ item(id: ${id}) { id } }`);
+        expect(errors).toHaveLength(1);
+        expect(errors[0].extensions).toEqual({ code: 'NOT_FOUND' });
+      }
     });
 
     test.each(['festivals', 'attractions'])(
