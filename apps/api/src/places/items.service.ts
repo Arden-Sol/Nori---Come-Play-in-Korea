@@ -16,7 +16,7 @@ const LANGUAGE = 'en';
 export class ItemsService {
   // 진행 중인 축제를 종료일이 가까운 순으로, 그다음 예정된 축제를 시작일이 가까운 순으로 돌려준다.
   listFestivals(args: ListArgs, today = koreanDate()): Promise<ItemPage> {
-    const festivals = searchItems([ItemType.FESTIVAL], args.search)
+    const festivals = visibleItems([ItemType.FESTIVAL], args.search)
       .where((place) => place.endDate.gte(today))
       .orderBy([
         (place, { fns }) =>
@@ -34,9 +34,13 @@ export class ItemsService {
 
   // 최근에 수정된 관광지부터 돌려준다.
   listAttractions(args: ListArgs, today = koreanDate()): Promise<ItemPage> {
-    const attractions = searchItems([ItemType.ATTRACTION], args.search).orderBy(
-      [(place) => place.sourceModifiedAt.desc(), (place) => place.id.asc()],
-    );
+    const attractions = visibleItems(
+      [ItemType.ATTRACTION],
+      args.search,
+    ).orderBy([
+      (place) => place.sourceModifiedAt.desc(),
+      (place) => place.id.asc(),
+    ]);
     return findPage(attractions, args, today);
   }
 
@@ -56,37 +60,31 @@ type ItemRow = NonNullable<
 >;
 
 // 영어 번역이 있으면 보여줄 준비가 끝난 아이템이다.
-function visibleItems(types: ItemType[]) {
-  return db.orm.public.Place.where({ isHidden: false })
-    .where((place) => place.type.in(types))
-    .where((place) =>
-      place.translations.some((translation) =>
-        translation.language.eq(LANGUAGE),
-      ),
-    );
-}
-
-// 띄어쓰기로 나눈 모든 단어가 이름이나 주소에 들어 있는 아이템만 남긴다.
-function searchItems(types: ItemType[], search?: string | null): Places {
-  const words = search?.split(/\s+/).filter(Boolean) ?? [];
-  return words.reduce((places, word) => {
-    const pattern = containsPattern(word);
-    return places.where((place) =>
-      or(
-        place.nameKo.ilike(pattern),
-        place.addressKo.ilike(pattern),
+// 검색어가 있으면 띄어쓰기로 나눈 모든 단어가 이름이나 주소에 들어 있는 것만 남긴다.
+function visibleItems(types: ItemType[], search?: string | null) {
+  const patterns = (search?.split(/\s+/) ?? [])
+    .filter(Boolean)
+    .map(containsPattern);
+  return (
+    db.orm.public.Place.where({ isHidden: false })
+      .where((place) => place.type.in(types))
+      // 단어마다 번역을 따로 찾으면 단어가 많을 때 느려서 한 번에 확인한다.
+      .where((place) =>
         place.translations.some((translation) =>
           and(
             translation.language.eq(LANGUAGE),
-            or(
-              translation.name.ilike(pattern),
-              translation.address.ilike(pattern),
+            ...patterns.map((pattern) =>
+              or(
+                place.nameKo.ilike(pattern),
+                place.addressKo.ilike(pattern),
+                translation.name.ilike(pattern),
+                translation.address.ilike(pattern),
+              ),
             ),
           ),
         ),
-      ),
-    );
-  }, visibleItems(types));
+      )
+  );
 }
 
 // LIKE에서 특별한 뜻이 있는 기호를 글자 그대로 찾게 한다.
