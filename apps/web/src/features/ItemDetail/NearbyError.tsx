@@ -15,7 +15,7 @@ function NearbyErrorMessage(
 ) {
   return (
     <>
-      <ItemMap item={mapItem} />
+      <ItemMap item={mapItem} places={[]} />
       <div role="alert" className={notice}>
         <p>We couldn’t load nearby places. Please try again in a moment.</p>
         <button type="button" onClick={() => retry()} className={primaryButton}>
