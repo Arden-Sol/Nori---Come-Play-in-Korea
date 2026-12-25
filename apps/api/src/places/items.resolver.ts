@@ -6,6 +6,11 @@ import { SessionService } from '../auth/session.service.js';
 import { Likes } from '../common/likes.model.js';
 import { koreanDate } from '../sync/korean-date.js';
 import { User } from '../users/user.model.js';
+import {
+  FestivalCalendarArgs,
+  parseFestivalCalendarArgs,
+} from './calendar-args.js';
+import { FestivalCalendar } from './festival-calendar.model.js';
 import { itemFilters } from './item-labels.js';
 import { Item, ItemFilters, ItemPage } from './item.model.js';
 import { ItemsService } from './items.service.js';
@@ -36,6 +41,20 @@ export class ItemsResolver {
       parseFestivalsArgs(args),
       koreanDate(),
       await this.sessionService.findUserId(req),
+    );
+  }
+
+  @Query(() => FestivalCalendar, {
+    description: '한 달의 날짜마다 열리는 축제의 수',
+  })
+  festivalCalendar(
+    @Args() args: FestivalCalendarArgs,
+  ): Promise<FestivalCalendar> {
+    // 검사하고 세는 사이에 날짜가 바뀌지 않게 한 번만 구한다.
+    const today = koreanDate();
+    return this.itemsService.getFestivalCalendar(
+      parseFestivalCalendarArgs(args, today),
+      today,
     );
   }
 

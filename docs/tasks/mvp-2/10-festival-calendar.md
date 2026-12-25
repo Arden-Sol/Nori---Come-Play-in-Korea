@@ -1,18 +1,18 @@
 # 축제 달력 작업
 
-> 상태: 대기
+> 상태: 진행 중
 >
 > 설계: [축제 달력 설계](../../designs/mvp-2/10-festival-calendar.md)
 
 ## 시작 전 확인
 
-- [ ] 1차 MVP의 기능이 모두 `main`에 있다.
+- [x] 1차 MVP의 기능이 모두 `main`에 있다.
 
 ## 작업
 
 ### API
 
-- [ ] 1. `festivalCalendar` 쿼리를 만든다. (AC1, AC2, AC3, AC4, AC5, AC6)
+- [x] 1. `festivalCalendar` 쿼리를 만든다. (AC1, AC2, AC3, AC4, AC5, AC6)
   - 확인: 여러 날 열리는 축제, 달을 넘겨 열리는 축제, 숨김 처리된 축제, 지난 날짜, 12개월 뒤와 13개월 뒤를 테스트한다. 날짜마다 센 수가 `festivals`로 받은 건수와 같은지도 테스트한다.
 
 ### 웹

@@ -3,8 +3,10 @@ import { and, or } from '@prisma/orm-postgres/orm-client';
 import { db } from '#prisma/db.js';
 import { AppError } from '#errors';
 import type { Likes } from '../common/likes.model.js';
-import { koreanDate } from '../sync/korean-date.js';
+import { datesBetween, koreanDate } from '../sync/korean-date.js';
+import type { FestivalCalendarArgs } from './calendar-args.js';
 import { koreanCoordinates } from './coordinates.js';
+import type { FestivalCalendar } from './festival-calendar.model.js';
 import { FestivalStatus, festivalStatus } from './festival-status.js';
 import { categoryLabel, regionLabel } from './item-labels.js';
 import { type Item, type ItemPage, ItemType } from './item.model.js';
@@ -35,15 +37,40 @@ export class ItemsService {
       today,
     );
     if (region) festivals = festivals.where({ regionCode: region });
-    // 기간이 하루라도 겹치면 된다.
-    if (from) festivals = festivals.where((place) => place.endDate.gte(from));
-    if (to) festivals = festivals.where((place) => place.startDate.lte(to));
     return findPage(
-      sortFestivals(festivals, sort, status, today),
+      sortFestivals(wherePeriod(festivals, from, to), sort, status, today),
       args,
       today,
       userId,
     );
+  }
+
+  // 날짜마다 센 수는 listFestivals에 from과 to를 그날로 넣은 건수와 같다.
+  async getFestivalCalendar(
+    { month }: FestivalCalendarArgs,
+    today = koreanDate(),
+  ): Promise<FestivalCalendar> {
+    const firstDate = `${month}-01`;
+    const from = firstDate < today ? today : firstDate;
+    const to = lastDateOf(month);
+    const festivals = visibleItems([ItemType.FESTIVAL]);
+    const [rows, { ongoingCount }] = await Promise.all([
+      wherePeriod(festivals, from, to).select('startDate', 'endDate').all(),
+      whereStatus(festivals, FestivalStatus.ONGOING, today).aggregate(
+        (aggregate) => ({ ongoingCount: aggregate.count() }),
+      ),
+    ]);
+    const days = datesBetween(from, to)
+      .map((date) => ({
+        date,
+        count: rows.filter(
+          ({ startDate, endDate }) =>
+            // 날짜가 빈 축제는 wherePeriod에서 이미 빠졌다.
+            startDate! <= date && endDate! >= date,
+        ).length,
+      }))
+      .filter(({ count }) => count > 0);
+    return { ongoingCount, days };
   }
 
   listAttractions(
@@ -174,6 +201,25 @@ function whereStatus(
     default:
       return festivals.where((place) => place.endDate.gte(today));
   }
+}
+
+// 기간에 하루라도 열리는 축제를 남긴다.
+function wherePeriod(
+  festivals: Places,
+  from?: string | null,
+  to?: string | null,
+): Places {
+  let result = festivals;
+  if (from) result = result.where((place) => place.endDate.gte(from));
+  if (to) result = result.where((place) => place.startDate.lte(to));
+  return result;
+}
+
+// month는 YYYY-MM이다.
+function lastDateOf(month: string): string {
+  const [year, monthNumber] = month.split('-').map(Number);
+  // 다음 달의 0일은 이 달의 마지막 날이다.
+  return new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
 }
 
 function sortFestivals(
