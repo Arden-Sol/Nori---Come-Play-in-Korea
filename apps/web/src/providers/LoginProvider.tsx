@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import {
   createContext,
   type ReactNode,
@@ -10,6 +11,7 @@ import {
 import { graphql } from '@/gql';
 import type { MeQuery } from '@/gql/graphql';
 import { graphqlClient } from '@/lib/graphql';
+import { useResetLikes } from './LikesProvider';
 
 const MeQueryDocument = graphql(`
   query Me {
@@ -54,6 +56,8 @@ const LoginContext = createContext<Login | null>(null);
 export function LoginProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<LoginUser | null>();
   const [isExpired, setIsExpired] = useState(false);
+  const router = useRouter();
+  const resetLikes = useResetLikes();
 
   useEffect(() => {
     // 확인하지 못하면 비회원으로 보여준다.
@@ -63,19 +67,26 @@ export function LoginProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  // 서버에서 만든 화면에는 앞의 회원이 누른 좋아요가 있으므로 다시 불러온다.
+  function changeUser(next: LoginUser | null) {
+    setUser(next);
+    resetLikes();
+    router.refresh();
+  }
+
   async function login(idToken: string) {
     const data = await graphqlClient.request(LoginMutation, { idToken });
-    setUser(data.login);
+    changeUser(data.login);
     setIsExpired(false);
   }
 
   async function logout() {
     await graphqlClient.request(LogoutMutation);
-    setUser(null);
+    changeUser(null);
   }
 
   function expireLogin() {
-    setUser(null);
+    changeUser(null);
     setIsExpired(true);
   }
 

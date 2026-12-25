@@ -21,6 +21,15 @@ export const header = style({
   wordBreak: 'keep-all',
 });
 
+// 이름이 길면 좋아요 버튼이 아래 줄로 내려간다.
+export const titleRow = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  columnGap: theme.space[16],
+  rowGap: theme.space[8],
+});
+
 export const photos = style({
   display: 'flex',
   flexDirection: 'column',

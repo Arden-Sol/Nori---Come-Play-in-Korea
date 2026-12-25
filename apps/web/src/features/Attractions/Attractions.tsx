@@ -3,6 +3,7 @@ import { graphql } from '@/gql';
 import type { AttractionSort } from '@/gql/graphql';
 import { graphqlClient } from '@/lib/graphql';
 import type { ListFilters } from '@/lib/list-filters';
+import { loginCookieHeader } from '@/lib/login-cookie';
 import { pageLayout, pageTitle } from '@/styles/common.css';
 
 const AttractionsQuery = graphql(`
@@ -43,14 +44,18 @@ async function loadAttractions(
   page: number,
   { q, region, category, sort }: ListFilters,
 ) {
-  const data = await graphqlClient.request(AttractionsQuery, {
-    page,
-    search: q,
-    region,
-    category,
-    // 위에 적은 값만 조건에 담긴다.
-    sort: sort as AttractionSort | undefined,
-  });
+  const data = await graphqlClient.request(
+    AttractionsQuery,
+    {
+      page,
+      search: q,
+      region,
+      category,
+      // 위에 적은 값만 조건에 담긴다.
+      sort: sort as AttractionSort | undefined,
+    },
+    await loginCookieHeader(),
+  );
   return data.attractions;
 }
 

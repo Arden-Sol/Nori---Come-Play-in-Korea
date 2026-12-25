@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { graphql } from '@/gql';
 import { errorCode, graphqlClient } from '@/lib/graphql';
+import { loginCookieHeader } from '@/lib/login-cookie';
 
 const ItemDetailQuery = graphql(`
   query ItemDetail($id: Int!) {
@@ -27,6 +28,8 @@ const ItemDetailQuery = graphql(`
       homepageUrl
       averageRating
       commentCount
+      likeCount
+      isLiked
     }
   }
 `);
@@ -39,10 +42,13 @@ const MAX_ID = 2_147_483_647;
 export const findItem = cache(async (id: string) => {
   if (!/^\d+$/.test(id) || Number(id) > MAX_ID) return null;
 
+  const headers = await loginCookieHeader();
   try {
-    const { item } = await graphqlClient.request(ItemDetailQuery, {
-      id: Number(id),
-    });
+    const { item } = await graphqlClient.request(
+      ItemDetailQuery,
+      { id: Number(id) },
+      headers,
+    );
     return item;
   } catch (error) {
     if (errorCode(error) === 'NOT_FOUND') return null;

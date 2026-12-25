@@ -14,8 +14,9 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
-    "\n  fragment ItemCard on Item {\n    id\n    type\n    name\n    nameKo\n    region\n    imageUrl\n    startDate\n    endDate\n    status\n    category\n    averageRating\n    commentCount\n  }\n": typeof types.ItemCardFragmentDoc,
+    "\n  fragment ItemCard on Item {\n    id\n    type\n    name\n    nameKo\n    region\n    imageUrl\n    startDate\n    endDate\n    status\n    category\n    averageRating\n    commentCount\n    likeCount\n    isLiked\n  }\n": typeof types.ItemCardFragmentDoc,
     "\n  query FilterOptions {\n    itemFilters {\n      regions {\n        value: code\n        label: name\n      }\n      categories {\n        value: code\n        label: name\n      }\n    }\n  }\n": typeof types.FilterOptionsDocument,
+    "\n  mutation SetItemLike($itemId: Int!, $liked: Boolean!) {\n    setItemLike(itemId: $itemId, liked: $liked) {\n      isLiked\n      likeCount\n    }\n  }\n": typeof types.SetItemLikeDocument,
     "\n  query Attractions(\n    $page: Int!\n    $search: String\n    $region: String\n    $category: String\n    $sort: AttractionSort\n  ) {\n    attractions(\n      page: $page\n      search: $search\n      region: $region\n      category: $category\n      sort: $sort\n    ) {\n      items {\n        ...ItemCard\n      }\n      totalPages\n      totalCount\n    }\n  }\n": typeof types.AttractionsDocument,
     "\n  query Festivals(\n    $page: Int!\n    $search: String\n    $region: String\n    $status: FestivalStatus\n    $from: String\n    $to: String\n    $sort: FestivalSort\n  ) {\n    festivals(\n      page: $page\n      search: $search\n      region: $region\n      status: $status\n      from: $from\n      to: $to\n      sort: $sort\n    ) {\n      items {\n        ...ItemCard\n      }\n      totalPages\n      totalCount\n    }\n  }\n": typeof types.FestivalsDocument,
     "\n  query Home($pageSize: Int!) {\n    festivals(pageSize: $pageSize) {\n      items {\n        ...ItemCard\n      }\n    }\n    attractions(pageSize: $pageSize) {\n      items {\n        ...ItemCard\n      }\n    }\n  }\n": typeof types.HomeDocument,
@@ -25,7 +26,7 @@ type Documents = {
     "\n  mutation CreateComment($itemId: Int!, $rating: Int!, $content: String!) {\n    createComment(itemId: $itemId, rating: $rating, content: $content) {\n      ...CommentFields\n    }\n  }\n": typeof types.CreateCommentDocument,
     "\n  mutation UpdateComment($id: Int!, $rating: Int!, $content: String!) {\n    updateComment(id: $id, rating: $rating, content: $content) {\n      ...CommentFields\n    }\n  }\n": typeof types.UpdateCommentDocument,
     "\n  mutation DeleteComment($id: Int!) {\n    deleteComment(id: $id)\n  }\n": typeof types.DeleteCommentDocument,
-    "\n  query ItemDetail($id: Int!) {\n    item(id: $id) {\n      id\n      type\n      name\n      nameKo\n      address\n      latitude\n      longitude\n      region\n      category\n      imageUrl\n      images\n      startDate\n      endDate\n      status\n      description\n      visitInfo {\n        label\n        text\n      }\n      homepageUrl\n      averageRating\n      commentCount\n    }\n  }\n": typeof types.ItemDetailDocument,
+    "\n  query ItemDetail($id: Int!) {\n    item(id: $id) {\n      id\n      type\n      name\n      nameKo\n      address\n      latitude\n      longitude\n      region\n      category\n      imageUrl\n      images\n      startDate\n      endDate\n      status\n      description\n      visitInfo {\n        label\n        text\n      }\n      homepageUrl\n      averageRating\n      commentCount\n      likeCount\n      isLiked\n    }\n  }\n": typeof types.ItemDetailDocument,
     "\n  query NearbyPlaces($itemId: Int!, $type: NearbyPlaceType) {\n    nearbyPlaces(itemId: $itemId, type: $type) {\n      types\n      places {\n        id\n        type\n        name\n        nameKo\n        imageUrl\n        distance\n        latitude\n        longitude\n      }\n    }\n  }\n": typeof types.NearbyPlacesDocument,
     "\n  query Health {\n    health\n  }\n": typeof types.HealthDocument,
     "\n  query Me {\n    me {\n      id\n      name\n    }\n  }\n": typeof types.MeDocument,
@@ -33,8 +34,9 @@ type Documents = {
     "\n  mutation Logout {\n    logout\n  }\n": typeof types.LogoutDocument,
 };
 const documents: Documents = {
-    "\n  fragment ItemCard on Item {\n    id\n    type\n    name\n    nameKo\n    region\n    imageUrl\n    startDate\n    endDate\n    status\n    category\n    averageRating\n    commentCount\n  }\n": types.ItemCardFragmentDoc,
+    "\n  fragment ItemCard on Item {\n    id\n    type\n    name\n    nameKo\n    region\n    imageUrl\n    startDate\n    endDate\n    status\n    category\n    averageRating\n    commentCount\n    likeCount\n    isLiked\n  }\n": types.ItemCardFragmentDoc,
     "\n  query FilterOptions {\n    itemFilters {\n      regions {\n        value: code\n        label: name\n      }\n      categories {\n        value: code\n        label: name\n      }\n    }\n  }\n": types.FilterOptionsDocument,
+    "\n  mutation SetItemLike($itemId: Int!, $liked: Boolean!) {\n    setItemLike(itemId: $itemId, liked: $liked) {\n      isLiked\n      likeCount\n    }\n  }\n": types.SetItemLikeDocument,
     "\n  query Attractions(\n    $page: Int!\n    $search: String\n    $region: String\n    $category: String\n    $sort: AttractionSort\n  ) {\n    attractions(\n      page: $page\n      search: $search\n      region: $region\n      category: $category\n      sort: $sort\n    ) {\n      items {\n        ...ItemCard\n      }\n      totalPages\n      totalCount\n    }\n  }\n": types.AttractionsDocument,
     "\n  query Festivals(\n    $page: Int!\n    $search: String\n    $region: String\n    $status: FestivalStatus\n    $from: String\n    $to: String\n    $sort: FestivalSort\n  ) {\n    festivals(\n      page: $page\n      search: $search\n      region: $region\n      status: $status\n      from: $from\n      to: $to\n      sort: $sort\n    ) {\n      items {\n        ...ItemCard\n      }\n      totalPages\n      totalCount\n    }\n  }\n": types.FestivalsDocument,
     "\n  query Home($pageSize: Int!) {\n    festivals(pageSize: $pageSize) {\n      items {\n        ...ItemCard\n      }\n    }\n    attractions(pageSize: $pageSize) {\n      items {\n        ...ItemCard\n      }\n    }\n  }\n": types.HomeDocument,
@@ -44,7 +46,7 @@ const documents: Documents = {
     "\n  mutation CreateComment($itemId: Int!, $rating: Int!, $content: String!) {\n    createComment(itemId: $itemId, rating: $rating, content: $content) {\n      ...CommentFields\n    }\n  }\n": types.CreateCommentDocument,
     "\n  mutation UpdateComment($id: Int!, $rating: Int!, $content: String!) {\n    updateComment(id: $id, rating: $rating, content: $content) {\n      ...CommentFields\n    }\n  }\n": types.UpdateCommentDocument,
     "\n  mutation DeleteComment($id: Int!) {\n    deleteComment(id: $id)\n  }\n": types.DeleteCommentDocument,
-    "\n  query ItemDetail($id: Int!) {\n    item(id: $id) {\n      id\n      type\n      name\n      nameKo\n      address\n      latitude\n      longitude\n      region\n      category\n      imageUrl\n      images\n      startDate\n      endDate\n      status\n      description\n      visitInfo {\n        label\n        text\n      }\n      homepageUrl\n      averageRating\n      commentCount\n    }\n  }\n": types.ItemDetailDocument,
+    "\n  query ItemDetail($id: Int!) {\n    item(id: $id) {\n      id\n      type\n      name\n      nameKo\n      address\n      latitude\n      longitude\n      region\n      category\n      imageUrl\n      images\n      startDate\n      endDate\n      status\n      description\n      visitInfo {\n        label\n        text\n      }\n      homepageUrl\n      averageRating\n      commentCount\n      likeCount\n      isLiked\n    }\n  }\n": types.ItemDetailDocument,
     "\n  query NearbyPlaces($itemId: Int!, $type: NearbyPlaceType) {\n    nearbyPlaces(itemId: $itemId, type: $type) {\n      types\n      places {\n        id\n        type\n        name\n        nameKo\n        imageUrl\n        distance\n        latitude\n        longitude\n      }\n    }\n  }\n": types.NearbyPlacesDocument,
     "\n  query Health {\n    health\n  }\n": types.HealthDocument,
     "\n  query Me {\n    me {\n      id\n      name\n    }\n  }\n": types.MeDocument,
@@ -69,11 +71,15 @@ export function graphql(source: string): unknown;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment ItemCard on Item {\n    id\n    type\n    name\n    nameKo\n    region\n    imageUrl\n    startDate\n    endDate\n    status\n    category\n    averageRating\n    commentCount\n  }\n"): (typeof documents)["\n  fragment ItemCard on Item {\n    id\n    type\n    name\n    nameKo\n    region\n    imageUrl\n    startDate\n    endDate\n    status\n    category\n    averageRating\n    commentCount\n  }\n"];
+export function graphql(source: "\n  fragment ItemCard on Item {\n    id\n    type\n    name\n    nameKo\n    region\n    imageUrl\n    startDate\n    endDate\n    status\n    category\n    averageRating\n    commentCount\n    likeCount\n    isLiked\n  }\n"): (typeof documents)["\n  fragment ItemCard on Item {\n    id\n    type\n    name\n    nameKo\n    region\n    imageUrl\n    startDate\n    endDate\n    status\n    category\n    averageRating\n    commentCount\n    likeCount\n    isLiked\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query FilterOptions {\n    itemFilters {\n      regions {\n        value: code\n        label: name\n      }\n      categories {\n        value: code\n        label: name\n      }\n    }\n  }\n"): (typeof documents)["\n  query FilterOptions {\n    itemFilters {\n      regions {\n        value: code\n        label: name\n      }\n      categories {\n        value: code\n        label: name\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetItemLike($itemId: Int!, $liked: Boolean!) {\n    setItemLike(itemId: $itemId, liked: $liked) {\n      isLiked\n      likeCount\n    }\n  }\n"): (typeof documents)["\n  mutation SetItemLike($itemId: Int!, $liked: Boolean!) {\n    setItemLike(itemId: $itemId, liked: $liked) {\n      isLiked\n      likeCount\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -113,7 +119,7 @@ export function graphql(source: "\n  mutation DeleteComment($id: Int!) {\n    de
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query ItemDetail($id: Int!) {\n    item(id: $id) {\n      id\n      type\n      name\n      nameKo\n      address\n      latitude\n      longitude\n      region\n      category\n      imageUrl\n      images\n      startDate\n      endDate\n      status\n      description\n      visitInfo {\n        label\n        text\n      }\n      homepageUrl\n      averageRating\n      commentCount\n    }\n  }\n"): (typeof documents)["\n  query ItemDetail($id: Int!) {\n    item(id: $id) {\n      id\n      type\n      name\n      nameKo\n      address\n      latitude\n      longitude\n      region\n      category\n      imageUrl\n      images\n      startDate\n      endDate\n      status\n      description\n      visitInfo {\n        label\n        text\n      }\n      homepageUrl\n      averageRating\n      commentCount\n    }\n  }\n"];
+export function graphql(source: "\n  query ItemDetail($id: Int!) {\n    item(id: $id) {\n      id\n      type\n      name\n      nameKo\n      address\n      latitude\n      longitude\n      region\n      category\n      imageUrl\n      images\n      startDate\n      endDate\n      status\n      description\n      visitInfo {\n        label\n        text\n      }\n      homepageUrl\n      averageRating\n      commentCount\n      likeCount\n      isLiked\n    }\n  }\n"): (typeof documents)["\n  query ItemDetail($id: Int!) {\n    item(id: $id) {\n      id\n      type\n      name\n      nameKo\n      address\n      latitude\n      longitude\n      region\n      category\n      imageUrl\n      images\n      startDate\n      endDate\n      status\n      description\n      visitInfo {\n        label\n        text\n      }\n      homepageUrl\n      averageRating\n      commentCount\n      likeCount\n      isLiked\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

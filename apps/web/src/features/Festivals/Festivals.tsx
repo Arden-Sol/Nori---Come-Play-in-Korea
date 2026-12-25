@@ -3,6 +3,7 @@ import { graphql } from '@/gql';
 import type { FestivalSort, FestivalStatus } from '@/gql/graphql';
 import { graphqlClient } from '@/lib/graphql';
 import type { ListFilters } from '@/lib/list-filters';
+import { loginCookieHeader } from '@/lib/login-cookie';
 import { periodDates } from '@/lib/period';
 import { pageLayout, pageTitle } from '@/styles/common.css';
 
@@ -62,15 +63,19 @@ async function loadFestivals(
   { q, region, status, period, from, to, sort }: ListFilters,
 ) {
   const dates = period ? periodDates(period, status === 'ENDED') : { from, to };
-  const data = await graphqlClient.request(FestivalsQuery, {
-    page,
-    search: q,
-    region,
-    // 위에 적은 값만 조건에 담긴다.
-    status: status as FestivalStatus | undefined,
-    ...dates,
-    sort: sort as FestivalSort | undefined,
-  });
+  const data = await graphqlClient.request(
+    FestivalsQuery,
+    {
+      page,
+      search: q,
+      region,
+      // 위에 적은 값만 조건에 담긴다.
+      status: status as FestivalStatus | undefined,
+      ...dates,
+      sort: sort as FestivalSort | undefined,
+    },
+    await loginCookieHeader(),
+  );
   return data.festivals;
 }
 

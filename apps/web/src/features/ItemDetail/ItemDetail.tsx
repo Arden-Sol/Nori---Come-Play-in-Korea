@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { ItemLikeButton } from '@/components/LikeButton';
 import { ItemName } from '@/components/ItemName';
 import { ItemPhoto } from '@/components/ItemPhoto';
 import { PhotoCredit } from '@/components/PhotoCredit';
@@ -54,9 +55,18 @@ async function ItemContent({ params, searchParams }: ItemDetailProps) {
   return (
     <article className={styles.article}>
       <header className={styles.header}>
-        <h1 className={pageTitle}>
-          <ItemName name={item.name} nameKo={item.nameKo} />
-        </h1>
+        <div className={styles.titleRow}>
+          <h1 className={pageTitle}>
+            <ItemName name={item.name} nameKo={item.nameKo} />
+          </h1>
+          <ItemLikeButton
+            itemId={item.id}
+            name={item.name}
+            isLiked={item.isLiked}
+            likeCount={item.likeCount}
+            variant="count"
+          />
+        </div>
         {place && <p className={subText}>{place}</p>}
         {item.startDate && item.endDate && (
           <p className={subText}>

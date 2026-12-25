@@ -3,6 +3,7 @@ import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@/styles/global.css';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
+import { LikesProvider } from '@/providers/LikesProvider';
 import { LoginProvider } from '@/providers/LoginProvider';
 
 export const metadata: Metadata = {
@@ -15,11 +16,13 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en">
       <body>
-        <LoginProvider>
-          <Header />
-          <main>{children}</main>
-          <Footer />
-        </LoginProvider>
+        <LikesProvider>
+          <LoginProvider>
+            <Header />
+            <main>{children}</main>
+            <Footer />
+          </LoginProvider>
+        </LikesProvider>
       </body>
     </html>
   );

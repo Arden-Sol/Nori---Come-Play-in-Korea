@@ -2,6 +2,14 @@ import { style } from '@vanilla-extract/css';
 import { media } from '@/styles/media';
 import { theme } from '@/styles/theme.css';
 
+export const root = style({ position: 'relative', height: '100%' });
+
+export const like = style({
+  position: 'absolute',
+  top: theme.space[8],
+  right: theme.space[8],
+});
+
 export const card = style({
   display: 'block',
   height: '100%',
