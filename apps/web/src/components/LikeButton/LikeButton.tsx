@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LoginButton } from '@/components/LoginStatus';
 import { formatLikes } from '@/lib/format-likes';
 import { errorCode } from '@/lib/graphql';
+import { useDismiss } from '@/lib/use-dismiss';
 import { type Likes, useLike } from '@/providers/LikesProvider';
 import { useLogin } from '@/providers/LoginProvider';
 import * as styles from './LikeButton.css';
@@ -137,21 +138,7 @@ function LikeNotice({
 }: LikeNoticeProps) {
   const box = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    function handlePointerDown({ target }: PointerEvent) {
-      // 버튼을 다시 누른 것은 버튼이 처리한다.
-      if (!box.current?.parentElement?.contains(target as Node)) onClose();
-    }
-    function handleKeyDown({ key }: KeyboardEvent) {
-      if (key === 'Escape') onClose();
-    }
-    document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [onClose]);
+  useDismiss(box, onClose);
 
   // 안내가 화면 밖으로 나가면 안쪽으로 민다.
   useEffect(() => {

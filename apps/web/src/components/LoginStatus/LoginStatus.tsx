@@ -7,6 +7,7 @@ import { GoogleButton } from './GoogleButton';
 import { InAppNotice } from './InAppNotice';
 import { LOGIN_ERROR } from './LoginButton';
 import * as styles from './LoginStatus.css';
+import { MemberMenu } from './MemberMenu';
 
 const LOGOUT_ERROR = 'We couldn’t sign you out. Please try again.';
 
@@ -36,16 +37,7 @@ export function LoginStatus() {
     <>
       <div className={styles.status}>
         {user ? (
-          <>
-            <span className={styles.name}>{user.name}</span>
-            <button
-              type="button"
-              className={styles.button}
-              onClick={() => run('logout', logout)}
-            >
-              Sign out
-            </button>
-          </>
+          <MemberMenu name={user.name} onLogout={() => run('logout', logout)} />
         ) : (
           <GoogleButton
             onToken={(idToken) => run('login', () => login(idToken))}

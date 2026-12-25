@@ -13,14 +13,6 @@ export const status = style({
   '@media': { [media.tablet]: { order: 1 } },
 });
 
-export const name = style({
-  maxWidth: '140px',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  fontWeight: 600,
-});
-
 export const button = style({
   minHeight: theme.size.touch,
   paddingInline: theme.space[12],
