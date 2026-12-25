@@ -17,6 +17,15 @@ export const pageTitle = style({
   '@media': { [media.desktop]: { fontSize: '32px' } },
 });
 
+// 페이지 제목과 그 옆의 링크
+export const pageHeader = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: theme.space[8],
+});
+
 export const sectionTitle = style({
   fontSize: '20px',
   fontWeight: 700,
@@ -49,6 +58,22 @@ export const primaryButton = style({
   background: theme.color.celadon,
   fontWeight: 600,
   cursor: 'pointer',
+});
+
+// 다른 화면으로 가는, 버튼 모양의 링크
+export const linkButton = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  minWidth: theme.size.touch,
+  minHeight: theme.size.touch,
+  paddingInline: theme.space[16],
+  border: `1px solid ${theme.color.inputBorder}`,
+  borderRadius: theme.space[8],
+  color: theme.color.celadonDark,
+  fontWeight: 600,
+  textDecoration: 'none',
+  selectors: { '&:hover': { background: theme.color.celadonLight } },
 });
 
 // 결과 없음과 에러의 안내

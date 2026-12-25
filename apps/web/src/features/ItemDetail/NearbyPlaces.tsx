@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { ItemName } from '@/components/ItemName';
 import { ItemPhoto } from '@/components/ItemPhoto';
+import { LinkStatus } from '@/components/LinkStatus';
 import type {
   ItemDetailQuery,
   NearbyPlacesQuery,
@@ -24,7 +25,6 @@ import { ItemMap, type MapItem } from './ItemMap';
 import { mapArea } from './ItemMap.css';
 import { NearbyErrorBoundary } from './NearbyError';
 import * as styles from './NearbyPlaces.css';
-import { NearbyTabStatus } from './NearbyTabStatus';
 
 const MAX_PLACES = 12;
 
@@ -108,7 +108,7 @@ async function NearbyContent({
             className={tab}
           >
             {type ? TAB_LABELS[type] : 'All'}
-            <NearbyTabStatus />
+            <LinkStatus />
           </Link>
         ))}
       </nav>

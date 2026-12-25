@@ -6,6 +6,7 @@ export const theme = createGlobalTheme(':root', {
     // 위에 놓는 글자는 흰색이 아니라 text로 한다.
     celadon: '#8DB5A5',
     celadonDark: '#3B6F62',
+    celadonMedium: '#BAD3C9',
     celadonLight: '#E6F0EC',
     background: '#FFFFFF',
     text: '#1E2926',

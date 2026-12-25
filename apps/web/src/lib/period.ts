@@ -32,7 +32,7 @@ export function periodDates(
 }
 
 // 한국 날짜를 YYYY-MM-DD로 돌려준다.
-function koreanDate(): string {
+export function koreanDate(): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(
     new Date(),
   );

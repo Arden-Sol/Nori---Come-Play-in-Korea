@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ItemList } from '@/components/ItemList';
 import { graphql } from '@/gql';
 import type { FestivalSort, FestivalStatus } from '@/gql/graphql';
@@ -5,7 +6,12 @@ import { graphqlClient } from '@/lib/graphql';
 import type { ListFilters } from '@/lib/list-filters';
 import { loginCookieHeader } from '@/lib/login-cookie';
 import { periodDates } from '@/lib/period';
-import { pageLayout, pageTitle } from '@/styles/common.css';
+import {
+  linkButton,
+  pageHeader,
+  pageLayout,
+  pageTitle,
+} from '@/styles/common.css';
 
 const FestivalsQuery = graphql(`
   query Festivals(
@@ -84,7 +90,12 @@ export function Festivals({
 }: Pick<PageProps<'/festivals'>, 'searchParams'>) {
   return (
     <div className={pageLayout}>
-      <h1 className={pageTitle}>Festivals</h1>
+      <div className={pageHeader}>
+        <h1 className={pageTitle}>Festivals</h1>
+        <Link href="/festivals/calendar" className={linkButton}>
+          View as calendar
+        </Link>
+      </div>
       <ItemList
         basePath="/festivals"
         itemName="festival"
