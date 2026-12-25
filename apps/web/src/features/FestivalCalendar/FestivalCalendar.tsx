@@ -20,6 +20,7 @@ import {
   visuallyHidden,
 } from '@/styles/common.css';
 import { CalendarErrorBoundary } from './CalendarError';
+import { DayFestivals } from './DayFestivals';
 import * as styles from './FestivalCalendar.css';
 import { findCalendar } from './find-calendar';
 import { MonthGrid } from './MonthGrid';
@@ -90,6 +91,10 @@ async function CalendarContent({ searchParams }: FestivalCalendarProps) {
           days={days}
         />
       </section>
+      <DayFestivals
+        day={day}
+        expectedCount={days.find(({ date }) => date === day)?.count ?? 0}
+      />
     </>
   );
 }

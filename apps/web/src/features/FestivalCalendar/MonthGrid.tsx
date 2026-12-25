@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { type KeyboardEvent, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { FestivalCalendarQuery } from '@/gql/graphql';
 import { calendarHref, formatFullDate, weeksOf } from '@/lib/calendar';
 import * as styles from './MonthGrid.css';
+import { scrollToDay } from './scroll-to-day';
 
 const WEEKDAYS = [
   ['Sun', 'Sunday'],
@@ -28,12 +29,27 @@ type MonthGridProps = {
 export function MonthGrid({ month, today, selectedDay, days }: MonthGridProps) {
   const grid = useRef<HTMLTableElement>(null);
   const [focusedDate, setFocusedDate] = useState<string>();
+  const isDayPressed = useRef(false);
+
+  // 누른 날짜의 자리가 화면에 생긴 뒤에 옮긴다. 처음 열거나 뒤로 왔을 때는 옮기지 않는다.
+  useEffect(() => {
+    if (!isDayPressed.current) return;
+    isDayPressed.current = false;
+    scrollToDay();
+  }, [selectedDay]);
+
   const counts = new Map(days.map(({ date, count }) => [date, count]));
   const maxCount = Math.max(...counts.values());
   // Tab 키를 누르면 가는 날짜
   const tabStop = [focusedDate, selectedDay, days[0]?.date].find(
     (date) => date && counts.has(date),
   );
+
+  function pressDay(date: string) {
+    // 이미 고른 날짜를 다시 누르면 바뀌는 것이 없어 바로 옮긴다.
+    if (date === selectedDay) scrollToDay();
+    else isDayPressed.current = true;
+  }
 
   function moveFocus(event: KeyboardEvent) {
     const { key, altKey, ctrlKey, metaKey, shiftKey } = event;
@@ -102,6 +118,7 @@ export function MonthGrid({ month, today, selectedDay, days }: MonthGridProps) {
                     // 날짜를 여러 번 눌러도 뒤로 가면 앞의 화면으로 돌아가게 주소를 바꿔 넣는다.
                     replace
                     scroll={false}
+                    onNavigate={() => pressDay(date)}
                     data-date={date}
                     tabIndex={date === tabStop ? 0 : -1}
                     onFocus={() => setFocusedDate(date)}

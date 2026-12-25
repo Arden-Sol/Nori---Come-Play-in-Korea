@@ -19,6 +19,7 @@ type Documents = {
     "\n  mutation SetItemLike($itemId: Int!, $liked: Boolean!) {\n    setItemLike(itemId: $itemId, liked: $liked) {\n      isLiked\n      likeCount\n    }\n  }\n": typeof types.SetItemLikeDocument,
     "\n  query Attractions(\n    $page: Int!\n    $search: String\n    $region: String\n    $category: String\n    $sort: AttractionSort\n  ) {\n    attractions(\n      page: $page\n      search: $search\n      region: $region\n      category: $category\n      sort: $sort\n    ) {\n      items {\n        ...ItemCard\n      }\n      totalPages\n      totalCount\n    }\n  }\n": typeof types.AttractionsDocument,
     "\n  query FestivalCalendar($month: String!) {\n    festivalCalendar(month: $month) {\n      ongoingCount\n      days {\n        date\n        count\n      }\n    }\n  }\n": typeof types.FestivalCalendarDocument,
+    "\n  query DayFestivals($day: String!, $pageSize: Int!) {\n    festivals(from: $day, to: $day, pageSize: $pageSize) {\n      items {\n        ...ItemCard\n      }\n      totalCount\n    }\n  }\n": typeof types.DayFestivalsDocument,
     "\n  query Festivals(\n    $page: Int!\n    $search: String\n    $region: String\n    $status: FestivalStatus\n    $from: String\n    $to: String\n    $sort: FestivalSort\n  ) {\n    festivals(\n      page: $page\n      search: $search\n      region: $region\n      status: $status\n      from: $from\n      to: $to\n      sort: $sort\n    ) {\n      items {\n        ...ItemCard\n      }\n      totalPages\n      totalCount\n    }\n  }\n": typeof types.FestivalsDocument,
     "\n  query Home($pageSize: Int!) {\n    festivals(pageSize: $pageSize) {\n      items {\n        ...ItemCard\n      }\n    }\n    attractions(pageSize: $pageSize) {\n      items {\n        ...ItemCard\n      }\n    }\n  }\n": typeof types.HomeDocument,
     "\n  fragment CommentFields on Comment {\n    id\n    authorName\n    rating\n    content\n    createdAt\n    isEdited\n    likeCount\n    isLiked\n  }\n": typeof types.CommentFieldsFragmentDoc,
@@ -44,6 +45,7 @@ const documents: Documents = {
     "\n  mutation SetItemLike($itemId: Int!, $liked: Boolean!) {\n    setItemLike(itemId: $itemId, liked: $liked) {\n      isLiked\n      likeCount\n    }\n  }\n": types.SetItemLikeDocument,
     "\n  query Attractions(\n    $page: Int!\n    $search: String\n    $region: String\n    $category: String\n    $sort: AttractionSort\n  ) {\n    attractions(\n      page: $page\n      search: $search\n      region: $region\n      category: $category\n      sort: $sort\n    ) {\n      items {\n        ...ItemCard\n      }\n      totalPages\n      totalCount\n    }\n  }\n": types.AttractionsDocument,
     "\n  query FestivalCalendar($month: String!) {\n    festivalCalendar(month: $month) {\n      ongoingCount\n      days {\n        date\n        count\n      }\n    }\n  }\n": types.FestivalCalendarDocument,
+    "\n  query DayFestivals($day: String!, $pageSize: Int!) {\n    festivals(from: $day, to: $day, pageSize: $pageSize) {\n      items {\n        ...ItemCard\n      }\n      totalCount\n    }\n  }\n": types.DayFestivalsDocument,
     "\n  query Festivals(\n    $page: Int!\n    $search: String\n    $region: String\n    $status: FestivalStatus\n    $from: String\n    $to: String\n    $sort: FestivalSort\n  ) {\n    festivals(\n      page: $page\n      search: $search\n      region: $region\n      status: $status\n      from: $from\n      to: $to\n      sort: $sort\n    ) {\n      items {\n        ...ItemCard\n      }\n      totalPages\n      totalCount\n    }\n  }\n": types.FestivalsDocument,
     "\n  query Home($pageSize: Int!) {\n    festivals(pageSize: $pageSize) {\n      items {\n        ...ItemCard\n      }\n    }\n    attractions(pageSize: $pageSize) {\n      items {\n        ...ItemCard\n      }\n    }\n  }\n": types.HomeDocument,
     "\n  fragment CommentFields on Comment {\n    id\n    authorName\n    rating\n    content\n    createdAt\n    isEdited\n    likeCount\n    isLiked\n  }\n": types.CommentFieldsFragmentDoc,
@@ -98,6 +100,10 @@ export function graphql(source: "\n  query Attractions(\n    $page: Int!\n    $s
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query FestivalCalendar($month: String!) {\n    festivalCalendar(month: $month) {\n      ongoingCount\n      days {\n        date\n        count\n      }\n    }\n  }\n"): (typeof documents)["\n  query FestivalCalendar($month: String!) {\n    festivalCalendar(month: $month) {\n      ongoingCount\n      days {\n        date\n        count\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query DayFestivals($day: String!, $pageSize: Int!) {\n    festivals(from: $day, to: $day, pageSize: $pageSize) {\n      items {\n        ...ItemCard\n      }\n      totalCount\n    }\n  }\n"): (typeof documents)["\n  query DayFestivals($day: String!, $pageSize: Int!) {\n    festivals(from: $day, to: $day, pageSize: $pageSize) {\n      items {\n        ...ItemCard\n      }\n      totalCount\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
