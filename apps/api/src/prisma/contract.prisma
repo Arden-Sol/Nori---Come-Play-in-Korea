@@ -57,6 +57,7 @@ model Place {
   translations        PlaceTranslation[]
   images              PlaceImage[]
   comments            Comment[]
+  likes               ItemLike[]
 
   @@index([type, sourceModifiedAt])
   @@index([type, endDate])
@@ -105,15 +106,17 @@ model SyncRun {
 }
 
 model User {
-  id        Int       @id @default(autoincrement())
+  id           Int           @id @default(autoincrement())
   // Google 계정 식별값. 회원은 이메일이 아니라 이 값으로 구분한다.
-  googleSub String    @unique
-  name      String
-  email     String
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @default(now()) @onUpdate(now())
-  sessions  Session[]
-  comments  Comment[]
+  googleSub    String        @unique
+  name         String
+  email        String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @default(now()) @onUpdate(now())
+  sessions     Session[]
+  comments     Comment[]
+  itemLikes    ItemLike[]
+  commentLikes CommentLike[]
 }
 
 model Session {
@@ -129,20 +132,47 @@ model Session {
 }
 
 model Comment {
-  id        Int       @id @default(autoincrement())
+  id        Int           @id @default(autoincrement())
   userId    Int
   // 축제나 관광지인지는 API가 확인한다.
   placeId   Int
   rating    Int
   content   String
-  createdAt DateTime  @default(now())
+  createdAt DateTime      @default(now())
   // 비어 있으면 고친 적이 없다.
   editedAt  DateTime?
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade, index: "Comment_userId_placeId_key")
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade, index: "Comment_userId_placeId_key")
   // 댓글이 있는 장소는 지우지 못하게 막는다.
-  place     Place     @relation(fields: [placeId], references: [id], onDelete: Restrict, index: "Comment_placeId_createdAt_idx")
+  place     Place         @relation(fields: [placeId], references: [id], onDelete: Restrict, index: "Comment_placeId_createdAt_idx")
+  likes     CommentLike[]
 
   @@unique([userId, placeId], map: "Comment_userId_placeId_key")
   @@index([placeId, createdAt], map: "Comment_placeId_createdAt_idx")
   @@check(expression: sql`rating BETWEEN 1 AND 5`, name: "Comment_rating_range")
+}
+
+model ItemLike {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  // 축제나 관광지인지는 API가 확인한다.
+  placeId   Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade, index: "ItemLike_userId_placeId_key")
+  // 댓글처럼 좋아요가 있는 장소는 지우지 못하게 막는다.
+  place     Place    @relation(fields: [placeId], references: [id], onDelete: Restrict, index: "ItemLike_placeId_idx")
+
+  @@unique([userId, placeId], map: "ItemLike_userId_placeId_key")
+  @@index([placeId], map: "ItemLike_placeId_idx")
+}
+
+model CommentLike {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  commentId Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade, index: "CommentLike_userId_commentId_key")
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade, index: "CommentLike_commentId_idx")
+
+  @@unique([userId, commentId], map: "CommentLike_userId_commentId_key")
+  @@index([commentId], map: "CommentLike_commentId_idx")
 }
