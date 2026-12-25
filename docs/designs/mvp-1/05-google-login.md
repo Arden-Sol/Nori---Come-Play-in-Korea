@@ -58,7 +58,7 @@
 | 뮤테이션 | `login`  | Google ID 토큰 | 로그인한 회원                        | `BAD_USER_INPUT`, `UNAUTHENTICATED`, `EXTERNAL_SERVICE_ERROR` |
 | 뮤테이션 | `logout` | 없음           | 성공 여부. 비회원이 불러도 성공이다. | 없음                                                          |
 
-- 회원은 `id`와 `name`만 돌려준다. 이메일과 Google 계정 식별값은 응답에 넣지 않는다. [회원 탈퇴](../mvp-2/07-account-deletion.md#api)만 예외로, 탈퇴한 본인에게 식별값을 한 번 돌려준다.
+- 회원은 `id`와 `name`만 돌려준다. 이메일과 Google 계정 식별값은 응답에 넣지 않는다.
 - 토큰은 서명, 받는 곳(`aud`), 발급자(`iss`), 만료 시각(`exp`)을 확인한다. 직접 만들지 않고 Google이 권하는 `google-auth-library` 패키지를 쓴다. ([토큰 확인 방법](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token))
 - Google은 이메일과 이름이 항상 온다고 보장하지 않는다. 둘 중 하나라도 없으면 저장할 수 없으므로 `UNAUTHENTICATED`를 돌려준다.
 - 로그인이 필요한지 확인하는 가드를 만들어 6번 작업에서도 쓴다.

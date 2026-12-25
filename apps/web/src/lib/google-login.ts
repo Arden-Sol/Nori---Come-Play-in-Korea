@@ -13,10 +13,6 @@ type GoogleId = {
       state: string;
     },
   ): void;
-  revoke(
-    googleSub: string,
-    callback: (response: { successful: boolean; error?: string }) => void,
-  ): void;
 };
 
 declare global {
@@ -52,12 +48,18 @@ export function loadGoogleScript(): Promise<void> {
 const tokenHandlers = new Map<string, (idToken: string) => void>();
 let isInitialized = false;
 
-function readyGoogleId(): GoogleId {
+// Google 버튼을 그리고, 계정을 고르면 ID 토큰을 넘겨준다. 창을 그냥 닫으면 아무 일도 없다.
+export function renderGoogleButton(
+  parent: HTMLElement,
+  buttonId: string,
+  onToken: (idToken: string) => void,
+) {
   const googleId = window.google?.accounts.id;
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
   if (!googleId || !clientId)
     throw new Error('Google 로그인을 쓸 수 없습니다.');
 
+  tokenHandlers.set(buttonId, onToken);
   // 여러 번 부르면 Google이 마지막 설정만 쓰므로 한 번만 부른다.
   if (!isInitialized) {
     googleId.initialize({
@@ -67,29 +69,6 @@ function readyGoogleId(): GoogleId {
     });
     isInitialized = true;
   }
-  return googleId;
-}
-
-// 탈퇴한 회원의 Google 계정에 남은 Nori와의 연결을 끊는다. 끊지 못하면 에러를 던진다.
-export async function disconnectGoogle(googleSub: string): Promise<void> {
-  await loadGoogleScript();
-  const googleId = readyGoogleId();
-  await new Promise<void>((resolve, reject) => {
-    googleId.revoke(googleSub, ({ successful, error }) => {
-      if (successful) resolve();
-      else reject(new Error(`Google과의 연결을 끊지 못했습니다: ${error}`));
-    });
-  });
-}
-
-// Google 버튼을 그리고, 계정을 고르면 ID 토큰을 넘겨준다. 창을 그냥 닫으면 아무 일도 없다.
-export function renderGoogleButton(
-  parent: HTMLElement,
-  buttonId: string,
-  onToken: (idToken: string) => void,
-) {
-  const googleId = readyGoogleId();
-  tokenHandlers.set(buttonId, onToken);
   googleId.renderButton(parent, {
     theme: 'outline',
     size: 'large',

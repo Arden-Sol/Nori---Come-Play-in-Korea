@@ -102,7 +102,7 @@ describe('회원 탈퇴', () => {
 
     const res = await send(DELETE, emma.cookie);
 
-    expect(res.body).toEqual({ data: { deleteMyAccount: 'google-emma' } });
+    expect(res.body).toEqual({ data: { deleteMyAccount: true } });
     const rows = await savedRows();
     expect(rows).toMatchObject({
       users: [{ id: liam.id, googleSub: 'google-liam', name: 'Liam' }],
@@ -198,7 +198,7 @@ describe('회원 탈퇴', () => {
       ({ body }) => body.errors?.[0].extensions.code ?? body.data,
     );
     expect(codes).toHaveLength(2);
-    expect(codes).toContainEqual({ deleteMyAccount: 'google-emma' });
+    expect(codes).toContainEqual({ deleteMyAccount: true });
     expect(codes).toContain('UNAUTHENTICATED');
     expect(await User.all()).toMatchObject([{ id: liam.id }]);
   });

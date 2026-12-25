@@ -2,7 +2,10 @@
 
 import { useEffect, useEffectEvent } from 'react';
 import { useLogin } from '@/providers/LoginProvider';
+import { noticeLink } from '@/styles/common.css';
 import * as styles from './Home.css';
+
+const GOOGLE_CONNECTIONS_URL = 'https://myaccount.google.com/permissions';
 
 // 탈퇴하고 첫 화면으로 왔을 때 한 번 보여준다.
 export function AccountDeletedNotice() {
@@ -20,9 +23,20 @@ export function AccountDeletedNotice() {
 
   if (!isDeleted) return null;
   return (
-    <p ref={focusNotice} tabIndex={-1} className={styles.deletedNotice}>
-      Your account has been deleted.
-    </p>
+    <div className={styles.deletedNotice}>
+      <p ref={focusNotice} tabIndex={-1}>
+        Your account has been deleted. Nori may still be listed in your Google
+        Account.
+      </p>
+      <a
+        href={GOOGLE_CONNECTIONS_URL}
+        target="_blank"
+        rel="noreferrer"
+        className={noticeLink}
+      >
+        Remove it there (new tab)
+      </a>
+    </div>
   );
 }
 

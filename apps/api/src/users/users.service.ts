@@ -32,12 +32,9 @@ export class UsersService {
   }
 
   // 세션, 댓글, 좋아요도 DB에서 함께 지워진다. 하나라도 지우지 못하면 모두 그대로 남는다.
-  async delete(id: number): Promise<{ googleSub: string }> {
-    const user = await db.orm.public.User.select('googleSub')
-      .where({ id })
-      .delete();
+  async delete(id: number): Promise<void> {
+    const user = await db.orm.public.User.select('id').where({ id }).delete();
     // 같은 요청이 동시에 와서 먼저 지워졌을 수 있다.
     if (!user) throw new AppError('UNAUTHENTICATED');
-    return user;
   }
 }

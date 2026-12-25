@@ -149,7 +149,7 @@ export type NearbyPlacesQuery = { nearbyPlaces: { types: Array<NearbyPlaceType>,
 export type DeleteMyAccountMutationVariables = Exact<{ [key: string]: never; }>;
 
 
-export type DeleteMyAccountMutation = { deleteMyAccount: string };
+export type DeleteMyAccountMutation = { deleteMyAccount: boolean };
 
 export type LikedItemsQueryVariables = Exact<{
   type: ItemType;

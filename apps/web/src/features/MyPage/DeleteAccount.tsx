@@ -1,7 +1,6 @@
 'use client';
 
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { disconnectGoogle } from '@/lib/google-login';
 import { errorCode } from '@/lib/graphql';
 import { useLogin } from '@/providers/LoginProvider';
 import { sectionTitle } from '@/styles/common.css';
@@ -25,9 +24,7 @@ export function DeleteAccount() {
     if (isSending) return;
     setStatus('sending');
     try {
-      const googleSub = await deleteMyAccount();
-      // 연결을 끊지 못해도 탈퇴는 끝났으므로 기다리거나 알리지 않는다.
-      disconnectGoogle(googleSub).catch(() => {});
+      await deleteMyAccount();
       finishDeletion();
     } catch (error) {
       if (errorCode(error) === 'UNAUTHENTICATED') expireLogin();
