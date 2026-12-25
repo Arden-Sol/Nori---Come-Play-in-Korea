@@ -44,6 +44,8 @@ type Login = {
   user: LoginUser | null | undefined;
   login: (idToken: string) => Promise<void>;
   logout: () => Promise<void>;
+  // 회원이 자신의 정보를 고쳤을 때 부른다. 누른 좋아요와 보던 목록은 그대로 둔다.
+  updateUser: (user: LoginUser) => void;
   // 쓰는 동안 로그인이 풀렸으면 true. 다시 로그인하면 false
   isExpired: boolean;
   // API가 로그인이 풀렸다고 알려주면 부른다.
@@ -85,13 +87,20 @@ export function LoginProvider({ children }: { children: ReactNode }) {
     changeUser(null);
   }
 
+  function updateUser(next: LoginUser) {
+    // 저장하는 동안 로그아웃했거나 다른 회원으로 바뀌었으면 넣지 않는다.
+    setUser((current) => (current?.id === next.id ? next : current));
+  }
+
   function expireLogin() {
     changeUser(null);
     setIsExpired(true);
   }
 
   return (
-    <LoginContext value={{ user, login, logout, isExpired, expireLogin }}>
+    <LoginContext
+      value={{ user, login, logout, updateUser, isExpired, expireLogin }}
+    >
       {children}
     </LoginContext>
   );

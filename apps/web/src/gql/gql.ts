@@ -29,6 +29,7 @@ type Documents = {
     "\n  mutation SetCommentLike($commentId: Int!, $liked: Boolean!) {\n    setCommentLike(commentId: $commentId, liked: $liked) {\n      isLiked\n      likeCount\n    }\n  }\n": typeof types.SetCommentLikeDocument,
     "\n  query ItemDetail($id: Int!) {\n    item(id: $id) {\n      id\n      type\n      name\n      nameKo\n      address\n      latitude\n      longitude\n      region\n      category\n      imageUrl\n      images\n      startDate\n      endDate\n      status\n      description\n      visitInfo {\n        label\n        text\n      }\n      homepageUrl\n      averageRating\n      commentCount\n      likeCount\n      isLiked\n    }\n  }\n": typeof types.ItemDetailDocument,
     "\n  query NearbyPlaces($itemId: Int!, $type: NearbyPlaceType) {\n    nearbyPlaces(itemId: $itemId, type: $type) {\n      types\n      places {\n        id\n        type\n        name\n        nameKo\n        imageUrl\n        distance\n        latitude\n        longitude\n      }\n    }\n  }\n": typeof types.NearbyPlacesDocument,
+    "\n  mutation UpdateMyName($name: String!) {\n    updateMyName(name: $name) {\n      id\n      name\n    }\n  }\n": typeof types.UpdateMyNameDocument,
     "\n  query Health {\n    health\n  }\n": typeof types.HealthDocument,
     "\n  query Me {\n    me {\n      id\n      name\n    }\n  }\n": typeof types.MeDocument,
     "\n  mutation Login($idToken: String!) {\n    login(idToken: $idToken) {\n      id\n      name\n    }\n  }\n": typeof types.LoginDocument,
@@ -50,6 +51,7 @@ const documents: Documents = {
     "\n  mutation SetCommentLike($commentId: Int!, $liked: Boolean!) {\n    setCommentLike(commentId: $commentId, liked: $liked) {\n      isLiked\n      likeCount\n    }\n  }\n": types.SetCommentLikeDocument,
     "\n  query ItemDetail($id: Int!) {\n    item(id: $id) {\n      id\n      type\n      name\n      nameKo\n      address\n      latitude\n      longitude\n      region\n      category\n      imageUrl\n      images\n      startDate\n      endDate\n      status\n      description\n      visitInfo {\n        label\n        text\n      }\n      homepageUrl\n      averageRating\n      commentCount\n      likeCount\n      isLiked\n    }\n  }\n": types.ItemDetailDocument,
     "\n  query NearbyPlaces($itemId: Int!, $type: NearbyPlaceType) {\n    nearbyPlaces(itemId: $itemId, type: $type) {\n      types\n      places {\n        id\n        type\n        name\n        nameKo\n        imageUrl\n        distance\n        latitude\n        longitude\n      }\n    }\n  }\n": types.NearbyPlacesDocument,
+    "\n  mutation UpdateMyName($name: String!) {\n    updateMyName(name: $name) {\n      id\n      name\n    }\n  }\n": types.UpdateMyNameDocument,
     "\n  query Health {\n    health\n  }\n": types.HealthDocument,
     "\n  query Me {\n    me {\n      id\n      name\n    }\n  }\n": types.MeDocument,
     "\n  mutation Login($idToken: String!) {\n    login(idToken: $idToken) {\n      id\n      name\n    }\n  }\n": types.LoginDocument,
@@ -130,6 +132,10 @@ export function graphql(source: "\n  query ItemDetail($id: Int!) {\n    item(id:
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query NearbyPlaces($itemId: Int!, $type: NearbyPlaceType) {\n    nearbyPlaces(itemId: $itemId, type: $type) {\n      types\n      places {\n        id\n        type\n        name\n        nameKo\n        imageUrl\n        distance\n        latitude\n        longitude\n      }\n    }\n  }\n"): (typeof documents)["\n  query NearbyPlaces($itemId: Int!, $type: NearbyPlaceType) {\n    nearbyPlaces(itemId: $itemId, type: $type) {\n      types\n      places {\n        id\n        type\n        name\n        nameKo\n        imageUrl\n        distance\n        latitude\n        longitude\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdateMyName($name: String!) {\n    updateMyName(name: $name) {\n      id\n      name\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateMyName($name: String!) {\n    updateMyName(name: $name) {\n      id\n      name\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
