@@ -1,11 +1,16 @@
 import { pageLayout, pageTitle } from '@/styles/common.css';
+import { LikedItems } from './LikedItems';
 import { MemberArea } from './MemberArea';
 
-export function MyPage() {
+export function MyPage({
+  searchParams,
+}: Pick<PageProps<'/me'>, 'searchParams'>) {
   return (
     <div className={pageLayout}>
       <h1 className={pageTitle}>My page</h1>
-      <MemberArea />
+      <MemberArea>
+        <LikedItems searchParams={searchParams} />
+      </MemberArea>
     </div>
   );
 }

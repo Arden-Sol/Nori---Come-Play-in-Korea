@@ -50,6 +50,8 @@ type Login = {
   isExpired: boolean;
   // API가 로그인이 풀렸다고 알려주면 부른다.
   expireLogin: () => void;
+  // 로그인이 풀렸는지 확실하지 않을 때 부른다. 풀렸으면 expireLogin과 같다.
+  checkLogin: () => Promise<void>;
 };
 
 const LoginContext = createContext<Login | null>(null);
@@ -97,9 +99,26 @@ export function LoginProvider({ children }: { children: ReactNode }) {
     setIsExpired(true);
   }
 
+  async function checkLogin() {
+    try {
+      const { me } = await graphqlClient.request(MeQueryDocument);
+      if (!me) expireLogin();
+    } catch {
+      // 확인하지 못하면 지금 상태를 그대로 둔다.
+    }
+  }
+
   return (
     <LoginContext
-      value={{ user, login, logout, updateUser, isExpired, expireLogin }}
+      value={{
+        user,
+        login,
+        logout,
+        updateUser,
+        isExpired,
+        expireLogin,
+        checkLogin,
+      }}
     >
       {children}
     </LoginContext>

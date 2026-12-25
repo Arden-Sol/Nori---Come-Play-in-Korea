@@ -3,6 +3,6 @@ import { MyPage } from '@/features/MyPage';
 
 export const metadata: Metadata = { title: 'My page' };
 
-export default function MyPagePage() {
-  return <MyPage />;
+export default function MyPagePage({ searchParams }: PageProps<'/me'>) {
+  return <MyPage searchParams={searchParams} />;
 }

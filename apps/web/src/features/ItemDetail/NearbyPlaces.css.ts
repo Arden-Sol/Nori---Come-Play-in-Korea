@@ -1,38 +1,7 @@
 import { globalStyle, style } from '@vanilla-extract/css';
+import { tabs } from '@/styles/common.css';
 import { media } from '@/styles/media';
 import { theme } from '@/styles/theme.css';
-
-// 좁은 화면에서는 여러 줄로 놓아 모든 종류가 보이게 한다.
-export const tabs = style({
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: theme.space[8],
-});
-
-export const tab = style({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  minWidth: theme.size.touch,
-  minHeight: theme.size.touch,
-  paddingInline: theme.space[12],
-  border: `1px solid ${theme.color.inputBorder}`,
-  borderRadius: theme.space[8],
-  color: theme.color.text,
-  textDecoration: 'none',
-  selectors: {
-    '&:hover': { background: theme.color.celadonLight },
-    // 색만으로 알리지 않게 테두리와 밑줄도 바꾼다.
-    '&[aria-current="true"]': {
-      borderColor: theme.color.celadonDark,
-      boxShadow: `inset 0 0 0 1px ${theme.color.celadonDark}`,
-      background: theme.color.celadonLight,
-      color: theme.color.celadonDark,
-      textDecoration: 'underline',
-      textUnderlineOffset: '4px',
-    },
-  },
-});
 
 export const grid = style({
   display: 'grid',

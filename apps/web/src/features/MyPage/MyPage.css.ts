@@ -71,6 +71,12 @@ export const button = style({
 
 export const error = style({ color: theme.color.error });
 
+export const section = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: theme.space[16],
+});
+
 export const skeleton = style({
   height: theme.size.touch,
   maxWidth: '240px',

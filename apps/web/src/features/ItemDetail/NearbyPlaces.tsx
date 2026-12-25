@@ -13,6 +13,8 @@ import {
   noticeLink,
   sectionTitle,
   subText,
+  tab,
+  tabs,
   visuallyHidden,
 } from '@/styles/common.css';
 import { DirectionsButton } from './DirectionsButton';
@@ -94,7 +96,7 @@ async function NearbyContent({
   return (
     <>
       <p className={subText}>Within 5 km. Distances are in a straight line.</p>
-      <nav aria-label="Types of nearby places" className={styles.tabs}>
+      <nav aria-label="Types of nearby places" className={tabs}>
         {[undefined, ...types].map((type) => (
           // 탭을 바꿔도 뒤로 가면 보던 목록으로 돌아가게 주소를 바꿔 넣는다.
           <Link
@@ -103,7 +105,7 @@ async function NearbyContent({
             replace
             scroll={false}
             aria-current={type === selected ? 'true' : undefined}
-            className={styles.tab}
+            className={tab}
           >
             {type ? TAB_LABELS[type] : 'All'}
             <NearbyTabStatus />
