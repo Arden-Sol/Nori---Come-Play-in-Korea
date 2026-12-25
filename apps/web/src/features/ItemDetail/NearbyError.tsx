@@ -2,15 +2,27 @@
 
 import { catchError, type ErrorInfo } from 'next/error';
 import { notice, primaryButton } from '@/styles/common.css';
+import { ItemMap, type MapItem } from './ItemMap';
 
-function NearbyErrorMessage(_props: object, { retry }: ErrorInfo) {
+type NearbyErrorProps = {
+  // 근처 장소가 없어도 지도에 아이템의 위치는 보여준다.
+  mapItem: MapItem;
+};
+
+function NearbyErrorMessage(
+  { mapItem }: NearbyErrorProps,
+  { retry }: ErrorInfo,
+) {
   return (
-    <div role="alert" className={notice}>
-      <p>We couldn’t load nearby places. Please try again in a moment.</p>
-      <button type="button" onClick={() => retry()} className={primaryButton}>
-        Try again
-      </button>
-    </div>
+    <>
+      <ItemMap item={mapItem} />
+      <div role="alert" className={notice}>
+        <p>We couldn’t load nearby places. Please try again in a moment.</p>
+        <button type="button" onClick={() => retry()} className={primaryButton}>
+          Try again
+        </button>
+      </div>
+    </>
   );
 }
 

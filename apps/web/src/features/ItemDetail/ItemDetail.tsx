@@ -93,7 +93,7 @@ async function ItemContent({ params, searchParams }: ItemDetailProps) {
         homepageUrl={item.homepageUrl}
       />
 
-      <NearbyPlaces itemId={item.id} searchParams={searchParams} />
+      <NearbyPlaces item={item} searchParams={searchParams} />
 
       <Comments
         key={item.id}

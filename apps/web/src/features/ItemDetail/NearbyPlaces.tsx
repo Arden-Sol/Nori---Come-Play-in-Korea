@@ -2,7 +2,11 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { ItemName } from '@/components/ItemName';
 import { ItemPhoto } from '@/components/ItemPhoto';
-import type { NearbyPlacesQuery, NearbyPlaceType } from '@/gql/graphql';
+import type {
+  ItemDetailQuery,
+  NearbyPlacesQuery,
+  NearbyPlaceType,
+} from '@/gql/graphql';
 import { formatDistance } from '@/lib/format-distance';
 import { naverMapUrl } from '@/lib/naver-map';
 import {
@@ -14,6 +18,8 @@ import {
 } from '@/styles/common.css';
 import { findNearbyPlaces } from './find-nearby-places';
 import { section } from './ItemDetail.css';
+import { ItemMap, type MapItem } from './ItemMap';
+import { frame } from './ItemMap.css';
 import { NearbyErrorBoundary } from './NearbyError';
 import * as styles from './NearbyPlaces.css';
 import { NearbyTabStatus } from './NearbyTabStatus';
@@ -32,35 +38,56 @@ const TYPE_LABELS: Record<NearbyPlaceType, string> = {
 const TAB_LABELS = { ...TYPE_LABELS, ATTRACTION: 'Attractions' };
 
 type NearbyPlacesProps = {
-  itemId: number;
+  item: ItemDetailQuery['item'];
   searchParams: PageProps<'/items/[id]'>['searchParams'];
 };
 
-export function NearbyPlaces(props: NearbyPlacesProps) {
+export function NearbyPlaces({ item, searchParams }: NearbyPlacesProps) {
+  // 설명처럼 긴 글까지 브라우저로 두 번 보내지 않게 지도에 쓸 것만 고른다.
+  const { type, name, nameKo, latitude, longitude } = item;
+  const mapItem = { type, name, nameKo, latitude, longitude };
+
   return (
     <section className={section}>
       <h2 className={sectionTitle}>Nearby places</h2>
-      <NearbyErrorBoundary>
-        <Suspense fallback={<NearbySkeleton />}>
-          <NearbyContent {...props} />
+      <NearbyErrorBoundary mapItem={mapItem}>
+        <Suspense fallback={<NearbySkeleton hasMap={latitude !== null} />}>
+          <NearbyContent
+            itemId={item.id}
+            mapItem={mapItem}
+            searchParams={searchParams}
+          />
         </Suspense>
       </NearbyErrorBoundary>
     </section>
   );
 }
 
-async function NearbyContent({ itemId, searchParams }: NearbyPlacesProps) {
+type NearbyContentProps = {
+  itemId: number;
+  mapItem: MapItem;
+  searchParams: NearbyPlacesProps['searchParams'];
+};
+
+async function NearbyContent({
+  itemId,
+  mapItem,
+  searchParams,
+}: NearbyContentProps) {
   const selected = readType((await searchParams).nearby);
   const { types, places } = await findNearbyPlaces(itemId, selected);
 
   if (types.length === 0) {
     return (
-      <div className={notice}>
-        <p>We don’t have any places to show within 5 km.</p>
-        <Link href="/attractions" className={noticeLink}>
-          See all attractions
-        </Link>
-      </div>
+      <>
+        <ItemMap item={mapItem} />
+        <div className={notice}>
+          <p>We don’t have any places to show within 5 km.</p>
+          <Link href="/attractions" className={noticeLink}>
+            See all attractions
+          </Link>
+        </div>
+      </>
     );
   }
 
@@ -83,6 +110,7 @@ async function NearbyContent({ itemId, searchParams }: NearbyPlacesProps) {
           </Link>
         ))}
       </nav>
+      <ItemMap item={mapItem} />
       {places.length > 0 ? (
         <ul className={styles.grid}>
           {places.map((place) => (
@@ -130,11 +158,12 @@ function NearbyCard({ place }: { place: NearbyPlace }) {
 }
 
 // 불러오는 동안 탭과 카드가 들어갈 자리를 보여준다.
-function NearbySkeleton() {
+function NearbySkeleton({ hasMap }: { hasMap: boolean }) {
   return (
     <>
       <output className={visuallyHidden}>Loading nearby places</output>
       <div className={styles.tabsSkeleton} />
+      {hasMap && <div className={frame} />}
       <div className={styles.grid} aria-hidden="true">
         {Array.from({ length: MAX_PLACES }, (_, index) => (
           <div key={index} className={styles.cardSkeleton} />

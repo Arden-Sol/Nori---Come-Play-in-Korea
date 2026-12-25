@@ -53,7 +53,7 @@ export const card = style({
 
 // 탭을 바꿔 새 목록을 기다리는 동안 카드를 회색 틀로 보여준다.
 // 금방 바뀔 때 깜빡이지 않게 잠깐 기다린다.
-const loadingCard = `${tabs}:has([data-pending]) + ${grid} > ${card}`;
+const loadingCard = `${tabs}:has([data-pending]) ~ ${grid} > ${card}`;
 globalStyle(loadingCard, {
   background: theme.color.celadonLight,
   transition: 'background 0s 200ms',
