@@ -4,6 +4,7 @@ import { type ReactNode, useState } from 'react';
 import { LoginButton } from '@/components/LoginStatus';
 import { useLogin } from '@/providers/LoginProvider';
 import { notice, visuallyHidden } from '@/styles/common.css';
+import { DeleteAccount } from './DeleteAccount';
 import { MyName } from './MyName';
 import * as styles from './MyPage.css';
 
@@ -52,6 +53,7 @@ export function MemberArea({ children }: { children: ReactNode }) {
         }
       />
       {children}
+      <DeleteAccount />
     </>
   );
 }

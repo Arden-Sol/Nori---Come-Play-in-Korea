@@ -1,6 +1,12 @@
 import { style } from '@vanilla-extract/css';
 import { theme } from '@/styles/theme.css';
 
+export const deletedNotice = style({
+  padding: theme.space[16],
+  borderRadius: theme.space[8],
+  background: theme.color.celadonLight,
+});
+
 export const section = style({
   display: 'flex',
   flexDirection: 'column',

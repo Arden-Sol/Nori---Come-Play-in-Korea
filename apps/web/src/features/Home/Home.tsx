@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { ItemGrid, ItemGridSkeleton } from '@/components/ItemGrid';
 import { pageLayout, pageTitle, sectionTitle } from '@/styles/common.css';
+import { AccountDeletedNotice } from './AccountDeletedNotice';
 import { findHomeItems, HOME_ITEM_COUNT } from './find-home-items';
 import * as styles from './Home.css';
 
@@ -17,6 +18,7 @@ const SECTIONS = [
 export function Home() {
   return (
     <div className={pageLayout}>
+      <AccountDeletedNotice />
       <h1 className={pageTitle}>
         Discover festivals and attractions across Korea
       </h1>

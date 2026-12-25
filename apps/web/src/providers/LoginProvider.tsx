@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import {
   createContext,
   type ReactNode,
+  startTransition,
   useContext,
   useEffect,
   useState,
@@ -52,6 +53,12 @@ type Login = {
   expireLogin: () => void;
   // 로그인이 풀렸는지 확실하지 않을 때 부른다. 풀렸으면 expireLogin과 같다.
   checkLogin: () => Promise<void>;
+  // 탈퇴한 뒤 첫 화면에 안내를 보여주는 동안 true
+  isDeleted: boolean;
+  // API가 회원을 탈퇴시킨 뒤에 부른다. 비회원으로 첫 화면을 보여준다.
+  finishDeletion: () => void;
+  // 탈퇴했다는 안내를 지울 때 부른다.
+  clearDeletion: () => void;
 };
 
 const LoginContext = createContext<Login | null>(null);
@@ -60,6 +67,7 @@ const LoginContext = createContext<Login | null>(null);
 export function LoginProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<LoginUser | null>();
   const [isExpired, setIsExpired] = useState(false);
+  const [isDeleted, setIsDeleted] = useState(false);
   const router = useRouter();
   const resetLikes = useResetLikes();
 
@@ -82,6 +90,7 @@ export function LoginProvider({ children }: { children: ReactNode }) {
     const data = await graphqlClient.request(LoginMutation, { idToken });
     changeUser(data.login);
     setIsExpired(false);
+    setIsDeleted(false);
   }
 
   async function logout() {
@@ -97,6 +106,15 @@ export function LoginProvider({ children }: { children: ReactNode }) {
   function expireLogin() {
     changeUser(null);
     setIsExpired(true);
+  }
+
+  function finishDeletion() {
+    // 마이페이지에 로그인 안내가 잠깐 보이지 않게, 첫 화면과 함께 바꾼다.
+    startTransition(() => {
+      router.push('/');
+      changeUser(null);
+      setIsDeleted(true);
+    });
   }
 
   async function checkLogin() {
@@ -118,6 +136,9 @@ export function LoginProvider({ children }: { children: ReactNode }) {
         isExpired,
         expireLogin,
         checkLogin,
+        isDeleted,
+        finishDeletion,
+        clearDeletion: () => setIsDeleted(false),
       }}
     >
       {children}
