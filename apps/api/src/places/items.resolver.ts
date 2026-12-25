@@ -12,8 +12,10 @@ import { ItemsService } from './items.service.js';
 import {
   AttractionsArgs,
   FestivalsArgs,
+  LikedItemsArgs,
   parseAttractionsArgs,
   parseFestivalsArgs,
+  parseLikedItemsArgs,
 } from './list-args.js';
 
 @Resolver(() => Item)
@@ -47,6 +49,18 @@ export class ItemsResolver {
       koreanDate(),
       await this.sessionService.findUserId(req),
     );
+  }
+
+  @Query(() => ItemPage, {
+    description:
+      '로그인한 회원이 좋아요를 누른 아이템. 최근에 누른 순이고, 종료된 축제도 넣는다.',
+  })
+  @UseGuards(LoginGuard)
+  likedItems(
+    @LoginUser() user: User,
+    @Args() args: LikedItemsArgs,
+  ): Promise<ItemPage> {
+    return this.itemsService.listLiked(user.id, parseLikedItemsArgs(args));
   }
 
   @Query(() => ItemFilters, { description: '목록의 조건에서 고를 항목' })

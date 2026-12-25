@@ -13,6 +13,7 @@ import {
   AttractionSort,
   type FestivalsArgs,
   FestivalSort,
+  type LikedItemsArgs,
 } from './list-args.js';
 import type { PageArgs } from './page-args.js';
 import { toVisitInfo } from './visit-info.js';
@@ -62,6 +63,18 @@ export class ItemsService {
             (place) => place.id.asc(),
           ]);
     return findPage(sorted, args, today, userId);
+  }
+
+  // 회원이 좋아요를 누른 아이템. 끝난 축제도 넣는다.
+  listLiked(
+    userId: number,
+    args: LikedItemsArgs,
+    today = koreanDate(),
+  ): Promise<ItemPage> {
+    const liked = visibleItems([args.type]).where((place) =>
+      place.likes.some((like) => like.userId.eq(userId)),
+    );
+    return findPage(sortByLikedAt(liked, userId), args, today, userId);
   }
 
   // 끝난 축제도 주소로 열 수 있다.
@@ -204,6 +217,17 @@ function sortByName(places: Places) {
       fns.raw`(SELECT t."name" FROM "PlaceTranslation" t WHERE t."placeId" = ${place.id} AND t."language" = ${LANGUAGE})`
         .returns('pg/text@1')
         .asc(),
+    (place) => place.id.asc(),
+  ]);
+}
+
+// 최근에 누른 것부터 놓는다. 회원과 아이템의 조합마다 좋아요는 하나다.
+function sortByLikedAt(places: Places, userId: number) {
+  return places.orderBy([
+    (place, { fns }) =>
+      fns.raw`(SELECT l."createdAt" FROM "ItemLike" l WHERE l."placeId" = ${place.id} AND l."userId" = ${userId})`
+        .returns('pg/timestamptz-date@1')
+        .desc(),
     (place) => place.id.asc(),
   ]);
 }

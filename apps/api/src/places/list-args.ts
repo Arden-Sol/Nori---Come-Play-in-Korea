@@ -2,6 +2,7 @@ import { ArgsType, Field, registerEnumType } from '@nestjs/graphql';
 import { z } from 'zod';
 import { FestivalStatus } from './festival-status.js';
 import { categoryLabel, regionLabel } from './item-labels.js';
+import { ItemType } from './item.model.js';
 import { parseArgs } from '../common/parse-args.js';
 import { PageArgs, pageArgsSchema } from './page-args.js';
 
@@ -96,6 +97,12 @@ export class AttractionsArgs extends ListArgs {
   sort?: AttractionSort | null;
 }
 
+@ArgsType()
+export class LikedItemsArgs extends PageArgs {
+  @Field(() => ItemType)
+  type: ItemType;
+}
+
 const listArgsSchema = pageArgsSchema.extend({
   search: z
     .string()
@@ -138,10 +145,18 @@ const attractionsArgsSchema = listArgsSchema.extend({
   sort: z.enum(AttractionSort).nullish(),
 });
 
+const likedItemsArgsSchema = pageArgsSchema.extend({
+  type: z.enum(ItemType),
+});
+
 export function parseFestivalsArgs(args: FestivalsArgs): FestivalsArgs {
   return parseArgs(festivalsArgsSchema, args);
 }
 
 export function parseAttractionsArgs(args: AttractionsArgs): AttractionsArgs {
   return parseArgs(attractionsArgsSchema, args);
+}
+
+export function parseLikedItemsArgs(args: LikedItemsArgs): LikedItemsArgs {
+  return parseArgs(likedItemsArgsSchema, args);
 }
