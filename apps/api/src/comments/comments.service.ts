@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { db } from '#prisma/db.js';
-import { AppError } from '#errors';
+import { AppError, isForeignKeyViolation } from '#errors';
+import type { Likes } from '../common/likes.model.js';
 import { FestivalStatus } from '../places/festival-status.js';
 import { ItemsService } from '../places/items.service.js';
 import { koreanDate } from '../sync/korean-date.js';
@@ -96,6 +97,34 @@ export class CommentsService {
     await db.orm.public.Comment.where({ id }).delete();
     return id;
   }
+
+  async setLike(
+    userId: number,
+    commentId: number,
+    liked: boolean,
+  ): Promise<Likes> {
+    // 자신의 댓글에는 누를 수 없다.
+    if ((await findAuthorId(commentId)) === userId) {
+      throw new AppError('FORBIDDEN');
+    }
+    const like = { userId, commentId };
+    if (liked) {
+      // 이미 눌렀으면 처음 누른 때를 그대로 둔다.
+      await db.orm.public.CommentLike.createAndCount([like], {
+        onConflict: 'skip',
+        conflictOn: ['userId', 'commentId'],
+      }).catch((error: unknown) => {
+        // 확인한 뒤에 댓글이 지워졌을 수 있다.
+        throw isForeignKeyViolation(error) ? new AppError('NOT_FOUND') : error;
+      });
+    } else {
+      await db.orm.public.CommentLike.where(like).delete();
+    }
+    const row = await selectComment(userId).where({ id: commentId }).first();
+    if (!row) throw new AppError('NOT_FOUND');
+    const { likeCount, isLiked } = toComment(row);
+    return { likeCount, isLiked };
+  }
 }
 
 type CommentRow = NonNullable<
@@ -122,11 +151,15 @@ function selectComment(userId?: number) {
 }
 
 async function checkAuthor(id: number, userId: number): Promise<void> {
+  if ((await findAuthorId(id)) !== userId) throw new AppError('FORBIDDEN');
+}
+
+async function findAuthorId(id: number): Promise<number> {
   const comment = await db.orm.public.Comment.where({ id })
     .select('userId')
     .first();
   if (!comment) throw new AppError('NOT_FOUND');
-  if (comment.userId !== userId) throw new AppError('FORBIDDEN');
+  return comment.userId;
 }
 
 function toComment({ user, likes, editedAt, ...row }: CommentRow): Comment {

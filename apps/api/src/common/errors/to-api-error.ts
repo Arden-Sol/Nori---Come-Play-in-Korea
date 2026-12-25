@@ -64,6 +64,15 @@ function hasClientErrorStatus(err: unknown): err is { status: number } {
   );
 }
 
+function hasSqlState(err: unknown, sqlState: string): boolean {
+  return err instanceof Error && 'sqlState' in err && err.sqlState === sqlState;
+}
+
+// 연결할 대상이 DB에 없을 때
+export function isForeignKeyViolation(err: unknown): boolean {
+  return hasSqlState(err, FOREIGN_KEY_VIOLATION);
+}
+
 // 모르는 에러의 내용은 서버 로그에만 남기고 응답에는 담지 않는다.
 export function toApiError(err: unknown): ApiError {
   if (err instanceof AppError) {
@@ -84,14 +93,8 @@ export function toApiError(err: unknown): ApiError {
     return { status: err.status, code, message: ERROR_MESSAGE[code] };
   }
 
-  if (err instanceof Error && 'sqlState' in err) {
-    if (err.sqlState === FOREIGN_KEY_VIOLATION) {
-      return fromCode(ERROR_CODE.BAD_USER_INPUT);
-    }
-    if (err.sqlState === UNIQUE_VIOLATION) {
-      return fromCode(ERROR_CODE.CONFLICT);
-    }
-  }
+  if (isForeignKeyViolation(err)) return fromCode(ERROR_CODE.BAD_USER_INPUT);
+  if (hasSqlState(err, UNIQUE_VIOLATION)) return fromCode(ERROR_CODE.CONFLICT);
 
   logger.error(err);
   return fromCode(ERROR_CODE.INTERNAL_SERVER_ERROR);

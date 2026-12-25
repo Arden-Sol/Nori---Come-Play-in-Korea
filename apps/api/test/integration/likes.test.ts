@@ -196,4 +196,160 @@ describe('좋아요', () => {
       expect(queries.mock.calls.length).toBe(countForOne);
     });
   });
+
+  const SET_ITEM = `mutation ($id: Int!, $liked: Boolean!) {
+    result: setItemLike(itemId: $id, liked: $liked) { ${LIKES} }
+  }`;
+  const SET_COMMENT = `mutation ($id: Int!, $liked: Boolean!) {
+    result: setCommentLike(commentId: $id, liked: $liked) { ${LIKES} }
+  }`;
+
+  async function expectError(
+    code: string,
+    mutation: string,
+    variables: { id: number; liked: boolean },
+    member?: Member,
+  ) {
+    const { errors } = await send(mutation, variables, member);
+    expect(errors).toHaveLength(1);
+    expect(errors[0].extensions.code).toBe(code);
+  }
+
+  describe.each([
+    {
+      name: '아이템',
+      mutation: SET_ITEM,
+      findId: async () => ATTRACTION,
+      saved: () => ItemLike.all(),
+    },
+    {
+      name: '다른 회원의 댓글',
+      mutation: SET_COMMENT,
+      findId: async () => saveComment((await saveMember('Noah')).id),
+      saved: () => CommentLike.all(),
+    },
+  ])('$name에 누르기', ({ mutation, findId, saved }) => {
+    let id: number;
+    beforeEach(async () => {
+      id = await findId();
+    });
+
+    const set = async (liked: boolean, member: Member) =>
+      (await send(mutation, { id, liked }, member)).data.result;
+
+    test('누르면 1 늘고 취소하면 1 줄어든다', async () => {
+      expect(await set(true, liam)).toEqual({ likeCount: 1, isLiked: true });
+      expect(await set(true, emma)).toEqual({ likeCount: 2, isLiked: true });
+      expect(await set(false, emma)).toEqual({ likeCount: 1, isLiked: false });
+      expect(await saved()).toMatchObject([{ userId: liam.id }]);
+    });
+
+    test('같은 값을 두 번 보내도 결과가 같고 처음 누른 때가 남는다', async () => {
+      await set(true, emma);
+      const first = await saved();
+      expect(await set(true, emma)).toEqual({ likeCount: 1, isLiked: true });
+      expect(await saved()).toEqual(first);
+
+      await set(false, emma);
+      expect(await set(false, emma)).toEqual(NOT_LIKED);
+      expect(await saved()).toEqual([]);
+    });
+
+    test('같은 요청을 동시에 보내도 에러 없이 하나만 저장한다', async () => {
+      const results = await Promise.all(
+        Array.from({ length: 5 }, () => set(true, emma)),
+      );
+      expect(results).toEqual(
+        results.map(() => ({ likeCount: 1, isLiked: true })),
+      );
+      expect(await saved()).toHaveLength(1);
+    });
+
+    test('비회원은 UNAUTHENTICATED이고 바뀌지 않는다', async () => {
+      await set(true, emma);
+      await expectError('UNAUTHENTICATED', mutation, { id, liked: true });
+      await expectError('UNAUTHENTICATED', mutation, { id, liked: false });
+      expect(await saved()).toHaveLength(1);
+    });
+
+    test.each([true, false])(
+      '없는 대상에 %s를 보내면 NOT_FOUND다',
+      async (liked) => {
+        await expectError('NOT_FOUND', mutation, { id: 999_999, liked }, emma);
+      },
+    );
+  });
+
+  describe('아이템', () => {
+    test('시작하지 않은 축제에도 저장한다', async () => {
+      await savePlace({
+        id: FESTIVAL,
+        type: 'FESTIVAL',
+        startDate: '2999-01-01',
+        endDate: '2999-01-02',
+      });
+      const { data } = await send(
+        SET_ITEM,
+        { id: FESTIVAL, liked: true },
+        emma,
+      );
+      expect(data.result).toEqual({ likeCount: 1, isLiked: true });
+      expect(await ItemLike.all()).toMatchObject([
+        { userId: emma.id, placeId: FESTIVAL },
+      ]);
+    });
+
+    test.each<[string, Partial<PlaceInput>, boolean]>([
+      ['아이템이 아닌 음식점', { type: 'RESTAURANT' }, true],
+      ['숨김 처리된 아이템', { isHidden: true }, true],
+      ['번역이 끝나지 않은 아이템', {}, false],
+    ])('%s은 NOT_FOUND다', async (_name, values, isTranslated) => {
+      await savePlace({ id: OTHER, ...values }, { isTranslated });
+      await expectError(
+        'NOT_FOUND',
+        SET_ITEM,
+        { id: OTHER, liked: true },
+        emma,
+      );
+      expect(await ItemLike.all()).toEqual([]);
+    });
+  });
+
+  describe('댓글', () => {
+    test.each([true, false])(
+      '자신의 댓글에 %s를 보내면 FORBIDDEN이고 바뀌지 않는다',
+      async (liked) => {
+        const id = await saveComment(emma.id);
+        await CommentLike.create({ userId: liam.id, commentId: id });
+        await expectError('FORBIDDEN', SET_COMMENT, { id, liked }, emma);
+        expect(await CommentLike.all()).toMatchObject([{ userId: liam.id }]);
+      },
+    );
+
+    test('확인한 뒤 저장하기 전에 댓글이 지워지면 NOT_FOUND다', async () => {
+      const id = await saveComment(liam.id);
+      const like = await db.transaction(async (tx) => {
+        await tx.orm.public.Comment.where({ id }).delete();
+        // 아직 끝나지 않은 삭제는 보이지 않으므로, 확인을 지나 저장에서 기다린다.
+        const waiting = send(SET_COMMENT, { id, liked: true }, emma);
+        await vi.waitFor(
+          async () => {
+            const [row] = await db.query(
+              db.raw
+                .sql`SELECT count(*)::int4 AS count FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`
+                .returnsRow({ count: 'pg/int4@1' })
+                .build(),
+            );
+            expect(row.count).toBe(1);
+          },
+          { timeout: 3000 },
+        );
+        return { waiting };
+      });
+
+      const { errors } = await like.waiting;
+      expect(errors[0].extensions.code).toBe('NOT_FOUND');
+      expect(await CommentLike.all()).toEqual([]);
+    });
+  });
 });

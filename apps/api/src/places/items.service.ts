@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { and, or } from '@prisma/orm-postgres/orm-client';
 import { db } from '#prisma/db.js';
 import { AppError } from '#errors';
+import type { Likes } from '../common/likes.model.js';
 import { koreanDate } from '../sync/korean-date.js';
 import { koreanCoordinates } from './coordinates.js';
 import { FestivalStatus, festivalStatus } from './festival-status.js';
@@ -75,6 +76,32 @@ export class ItemsService {
     ).first();
     if (!row) throw new AppError('NOT_FOUND');
     return toItem(row, today);
+  }
+
+  // 시작하지 않은 축제에도 누를 수 있다.
+  async setLike(
+    userId: number,
+    itemId: number,
+    liked: boolean,
+  ): Promise<Likes> {
+    // 아이템이 없으면 getItem이 NOT_FOUND를 던진다.
+    await this.getItem(itemId);
+    const like = { userId, placeId: itemId };
+    if (liked) {
+      // 이미 눌렀으면 처음 누른 때를 그대로 둔다.
+      await db.orm.public.ItemLike.createAndCount([like], {
+        onConflict: 'skip',
+        conflictOn: ['userId', 'placeId'],
+      });
+    } else {
+      await db.orm.public.ItemLike.where(like).delete();
+    }
+    const { likeCount, isLiked } = await this.getItem(
+      itemId,
+      koreanDate(),
+      userId,
+    );
+    return { likeCount, isLiked };
   }
 }
 

@@ -1,8 +1,11 @@
-import { Inject } from '@nestjs/common';
-import { Args, Context, Int, Query, Resolver } from '@nestjs/graphql';
+import { Inject, UseGuards } from '@nestjs/common';
+import { Args, Context, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { Request } from 'express';
+import { LoginGuard, LoginUser } from '#guards';
 import { SessionService } from '../auth/session.service.js';
+import { Likes } from '../common/likes.model.js';
 import { koreanDate } from '../sync/korean-date.js';
+import { User } from '../users/user.model.js';
 import { itemFilters } from './item-labels.js';
 import { Item, ItemFilters, ItemPage } from './item.model.js';
 import { ItemsService } from './items.service.js';
@@ -61,5 +64,19 @@ export class ItemsResolver {
       koreanDate(),
       await this.sessionService.findUserId(req),
     );
+  }
+
+  @Mutation(() => Likes, {
+    description:
+      '아이템에 좋아요를 누르거나 취소한다. 같은 값을 여러 번 보내도 결과가 같다.',
+  })
+  @UseGuards(LoginGuard)
+  setItemLike(
+    @LoginUser() user: User,
+    @Args('itemId', { type: () => Int }) itemId: number,
+    @Args('liked', { type: () => Boolean, description: '누른 뒤의 상태' })
+    liked: boolean,
+  ): Promise<Likes> {
+    return this.itemsService.setLike(user.id, itemId, liked);
   }
 }

@@ -3,6 +3,7 @@ import { Args, Context, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { Request } from 'express';
 import { LoginGuard, LoginUser } from '#guards';
 import { SessionService } from '../auth/session.service.js';
+import { Likes } from '../common/likes.model.js';
 import { User } from '../users/user.model.js';
 import {
   CreateCommentArgs,
@@ -84,5 +85,19 @@ export class CommentsResolver {
     @Args('id', { type: () => Int }) id: number,
   ): Promise<number> {
     return this.commentsService.delete(user.id, id);
+  }
+
+  @Mutation(() => Likes, {
+    description:
+      '다른 회원의 댓글에 좋아요를 누르거나 취소한다. 같은 값을 여러 번 보내도 결과가 같다.',
+  })
+  @UseGuards(LoginGuard)
+  setCommentLike(
+    @LoginUser() user: User,
+    @Args('commentId', { type: () => Int }) commentId: number,
+    @Args('liked', { type: () => Boolean, description: '누른 뒤의 상태' })
+    liked: boolean,
+  ): Promise<Likes> {
+    return this.commentsService.setLike(user.id, commentId, liked);
   }
 }
