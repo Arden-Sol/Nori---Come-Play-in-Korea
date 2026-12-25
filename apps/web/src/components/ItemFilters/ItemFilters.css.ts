@@ -2,10 +2,23 @@ import { style } from '@vanilla-extract/css';
 import { media } from '@/styles/media';
 import { theme } from '@/styles/theme.css';
 
+// 고른 지역의 지도를 휴대폰에서는 필터 아래에, PC에서는 오른쪽에 둔다.
+export const layout = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: theme.space[16],
+  '@media': {
+    [media.desktop]: { flexDirection: 'row', gap: theme.space[24] },
+  },
+});
+
 export const filters = style({
   display: 'flex',
   flexDirection: 'column',
   gap: theme.space[12],
+  '@media': {
+    [media.desktop]: { flexShrink: 0, width: theme.size.reading },
+  },
 });
 
 export const search = style({

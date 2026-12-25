@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { RegionMap } from '@/components/RegionMap';
 import {
   hasCustomDates,
   hasFilters,
@@ -61,6 +62,9 @@ export function ItemFilters({
   const [isDatesOpen, setIsDatesOpen] = useDatesOpen(hasCustomDates(filters));
   const hasDateError = isReversed(from, to);
   const isEnded = current.status === 'ENDED';
+  const region = selects
+    .find(({ name }) => name === 'region')
+    ?.options.find(({ value }) => value === current.region);
 
   // 조건을 바꾸면 첫 페이지부터 다시 보여준다.
   function apply(changes: ListFilters) {
@@ -148,106 +152,109 @@ export function ItemFilters({
 
   return (
     <ClearFiltersContext value={clear}>
-      <search ref={searchArea} tabIndex={-1} className={styles.filters}>
-        <form onSubmit={applySearch} className={styles.search}>
-          <div className={styles.searchField}>
-            <label htmlFor={`${id}-q`} className={styles.label}>
-              Search by name or address
-            </label>
-            <input
-              id={`${id}-q`}
-              type="search"
-              name="q"
-              value={search}
-              maxLength={MAX_SEARCH_LENGTH}
-              onChange={(event) => setSearch(event.target.value)}
-              className={styles.control}
-            />
-          </div>
-          <button type="submit" className={primaryButton}>
-            Search
-          </button>
-        </form>
-        <div className={styles.fields}>
-          {selects.filter(({ name }) => name !== 'sort').map(renderSelect)}
-          {hasDates && (
-            <div>
-              <label htmlFor={`${id}-period`} className={styles.label}>
-                When
+      <search ref={searchArea} tabIndex={-1} className={styles.layout}>
+        <div className={styles.filters}>
+          <form onSubmit={applySearch} className={styles.search}>
+            <div className={styles.searchField}>
+              <label htmlFor={`${id}-q`} className={styles.label}>
+                Search by name or address
               </label>
-              <select
-                id={`${id}-period`}
-                value={
-                  hasCustomDates(current)
-                    ? CUSTOM_DATES
-                    : (current.period ?? '')
-                }
-                onChange={changePeriod}
+              <input
+                id={`${id}-q`}
+                type="search"
+                name="q"
+                value={search}
+                maxLength={MAX_SEARCH_LENGTH}
+                onChange={(event) => setSearch(event.target.value)}
                 className={styles.control}
+              />
+            </div>
+            <button type="submit" className={primaryButton}>
+              Search
+            </button>
+          </form>
+          <div className={styles.fields}>
+            {selects.filter(({ name }) => name !== 'sort').map(renderSelect)}
+            {hasDates && (
+              <div>
+                <label htmlFor={`${id}-period`} className={styles.label}>
+                  When
+                </label>
+                <select
+                  id={`${id}-period`}
+                  value={
+                    hasCustomDates(current)
+                      ? CUSTOM_DATES
+                      : (current.period ?? '')
+                  }
+                  onChange={changePeriod}
+                  className={styles.control}
+                >
+                  <option value="">Any time</option>
+                  {periodOptions(isEnded).map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                  {hasCustomDates(current) && (
+                    <option value={CUSTOM_DATES}>Custom dates</option>
+                  )}
+                </select>
+              </div>
+            )}
+            {selects.filter(({ name }) => name === 'sort').map(renderSelect)}
+          </div>
+          <div className={styles.buttons}>
+            {hasDates && (
+              <button
+                type="button"
+                aria-expanded={isDatesOpen}
+                onClick={() =>
+                  isDatesOpen ? closeDates(current) : setIsDatesOpen(true)
+                }
+                className={styles.button}
               >
-                <option value="">Any time</option>
-                {periodOptions(isEnded).map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-                {hasCustomDates(current) && (
-                  <option value={CUSTOM_DATES}>Custom dates</option>
-                )}
-              </select>
+                Choose dates
+              </button>
+            )}
+            {hasFilters(current) && <ClearFiltersButton />}
+          </div>
+          {isDatesOpen && (
+            <div className={styles.fields}>
+              {(
+                [
+                  ['from', 'From', from],
+                  ['to', 'To', to],
+                ] as const
+              ).map(([name, label, value]) => (
+                <div key={name}>
+                  <label htmlFor={`${id}-${name}`} className={styles.label}>
+                    {label}
+                  </label>
+                  <input
+                    id={`${id}-${name}`}
+                    type="date"
+                    min={MIN_DATE}
+                    value={value}
+                    onChange={(event) => changeDate(event, name)}
+                    aria-invalid={hasDateError}
+                    aria-describedby={
+                      hasDateError ? `${id}-date-error` : undefined
+                    }
+                    className={styles.control}
+                  />
+                </div>
+              ))}
             </div>
           )}
-          {selects.filter(({ name }) => name === 'sort').map(renderSelect)}
-        </div>
-        <div className={styles.buttons}>
-          {hasDates && (
-            <button
-              type="button"
-              aria-expanded={isDatesOpen}
-              onClick={() =>
-                isDatesOpen ? closeDates(current) : setIsDatesOpen(true)
-              }
-              className={styles.button}
-            >
-              Choose dates
-            </button>
+          {hasDateError && (
+            <p id={`${id}-date-error`} role="alert" className={styles.error}>
+              The end date is before the start date. Please choose a later end
+              date.
+            </p>
           )}
-          {hasFilters(current) && <ClearFiltersButton />}
         </div>
-        {isDatesOpen && (
-          <div className={styles.fields}>
-            {(
-              [
-                ['from', 'From', from],
-                ['to', 'To', to],
-              ] as const
-            ).map(([name, label, value]) => (
-              <div key={name}>
-                <label htmlFor={`${id}-${name}`} className={styles.label}>
-                  {label}
-                </label>
-                <input
-                  id={`${id}-${name}`}
-                  type="date"
-                  min={MIN_DATE}
-                  value={value}
-                  onChange={(event) => changeDate(event, name)}
-                  aria-invalid={hasDateError}
-                  aria-describedby={
-                    hasDateError ? `${id}-date-error` : undefined
-                  }
-                  className={styles.control}
-                />
-              </div>
-            ))}
-          </div>
-        )}
-        {hasDateError && (
-          <p id={`${id}-date-error`} role="alert" className={styles.error}>
-            The end date is before the start date. Please choose a later end
-            date.
-          </p>
-        )}
+        {region && <RegionMap code={region.value} name={region.label} />}
       </search>
       {children}
     </ClearFiltersContext>
