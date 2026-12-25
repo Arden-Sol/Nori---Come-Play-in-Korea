@@ -6,7 +6,6 @@ import { ItemPhoto } from '@/components/ItemPhoto';
 import { PhotoCredit } from '@/components/PhotoCredit';
 import { RatingSummary } from '@/components/RatingSummary';
 import { formatPeriod } from '@/lib/format-period';
-import { naverMapUrl } from '@/lib/naver-map';
 import {
   pageLayout,
   pageTitle,
@@ -43,6 +42,8 @@ export async function itemDetailMetadata(
 async function ItemContent({ params, searchParams }: ItemDetailProps) {
   const item = await findItem((await params).id);
   if (!item) notFound();
+
+  const { name, nameKo, latitude, longitude } = item;
 
   const place = [item.region, item.category].filter(Boolean).join(' · ');
   // 대표 사진이 없으면 추가 사진의 첫 장을 대신 크게 보여준다.
@@ -88,7 +89,7 @@ async function ItemContent({ params, searchParams }: ItemDetailProps) {
 
       <VisitInfo
         address={item.address}
-        mapUrl={naverMapUrl(item)}
+        place={{ name, nameKo, latitude, longitude }}
         entries={item.visitInfo}
         homepageUrl={item.homepageUrl}
       />

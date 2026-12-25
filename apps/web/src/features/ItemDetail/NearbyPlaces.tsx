@@ -8,7 +8,6 @@ import type {
   NearbyPlaceType,
 } from '@/gql/graphql';
 import { formatDistance } from '@/lib/format-distance';
-import { naverMapUrl } from '@/lib/naver-map';
 import {
   notice,
   noticeLink,
@@ -16,6 +15,7 @@ import {
   subText,
   visuallyHidden,
 } from '@/styles/common.css';
+import { DirectionsButton } from './DirectionsButton';
 import { findNearbyPlaces } from './find-nearby-places';
 import { section } from './ItemDetail.css';
 import { ItemMap, type MapItem } from './ItemMap';
@@ -129,29 +129,19 @@ async function NearbyContent({
 type NearbyPlace = NearbyPlacesQuery['nearbyPlaces']['places'][number];
 
 function NearbyCard({ place }: { place: NearbyPlace }) {
-  const mapUrl = naverMapUrl(place);
+  const { name, nameKo, latitude, longitude } = place;
   return (
     <>
       <ItemPhoto type={place.type} imageUrl={place.imageUrl} alt="" />
       <div className={styles.body}>
         <p className={styles.name}>
-          <ItemName name={place.name} nameKo={place.nameKo} />
+          <ItemName name={name} nameKo={nameKo} />
         </p>
         <p className={subText}>{TYPE_LABELS[place.type]}</p>
         <p className={subText}>{formatDistance(place.distance)}</p>
-        {mapUrl && (
-          <a
-            href={mapUrl}
-            target="_blank"
-            rel="noreferrer"
-            className={styles.mapLink}
-          >
-            <span>
-              Naver Map (new tab)
-              <span className={visuallyHidden}>: {place.name}</span>
-            </span>
-          </a>
-        )}
+        <div className={styles.directions}>
+          <DirectionsButton place={{ name, nameKo, latitude, longitude }} />
+        </div>
       </div>
     </>
   );

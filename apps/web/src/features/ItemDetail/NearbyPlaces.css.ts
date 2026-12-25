@@ -69,7 +69,6 @@ export const body = style({
   flexDirection: 'column',
   gap: theme.space[4],
   padding: theme.space[12],
-  paddingBottom: theme.space[4],
 });
 
 // 상세 페이지가 없어 전체 이름을 볼 곳이 없으므로 자르지 않는다.
@@ -81,14 +80,10 @@ export const name = style({
   lineHeight: 1.4,
 });
 
-export const mapLink = style({
-  display: 'inline-flex',
-  alignItems: 'center',
-  alignSelf: 'flex-start',
-  minHeight: theme.size.touch,
-  // 이름의 줄 수가 달라도 한 줄에 놓인 카드의 링크 높이를 맞춘다.
+export const directions = style({
+  // 이름의 줄 수가 달라도 한 줄에 놓인 카드의 버튼 높이를 맞춘다.
   marginTop: 'auto',
-  fontSize: '14px',
+  paddingTop: theme.space[4],
 });
 
 const skeleton = style({

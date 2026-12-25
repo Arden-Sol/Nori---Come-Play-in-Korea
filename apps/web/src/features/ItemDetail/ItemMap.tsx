@@ -16,6 +16,7 @@ import {
   primaryButton,
   visuallyHidden,
 } from '@/styles/common.css';
+import { DirectionsButton } from './DirectionsButton';
 import * as styles from './ItemMap.css';
 import { MapMarker } from './MapMarker';
 
@@ -238,22 +239,12 @@ function Pin({ spot, isItem, isSelected, onSelect }: PinProps) {
 }
 
 function SelectedPlace({ place }: { place: MapItem | MapPlace }) {
-  const mapUrl = naverMapUrl(place);
   return (
     <div className={styles.selected}>
       <p className={styles.selectedName}>
         <ItemName name={place.name} nameKo={place.nameKo} />
       </p>
-      {mapUrl && (
-        <a
-          href={mapUrl}
-          target="_blank"
-          rel="noreferrer"
-          className={noticeLink}
-        >
-          Naver Map (new tab)
-        </a>
-      )}
+      <DirectionsButton place={place} />
     </div>
   );
 }

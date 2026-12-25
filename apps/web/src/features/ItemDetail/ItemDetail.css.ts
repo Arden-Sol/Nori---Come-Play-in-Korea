@@ -60,12 +60,13 @@ export const infoRow = style({
 
 export const infoLabel = style({ fontWeight: 600 });
 
-// 자리가 있으면 지도 링크를 주소 옆에, 없으면 아래에 둔다.
+// 자리가 있으면 길찾기 버튼을 주소 옆에, 없으면 아래에 둔다.
 export const address = style({
   display: 'flex',
   flexWrap: 'wrap',
   alignItems: 'center',
   columnGap: theme.space[16],
+  rowGap: theme.space[8],
   overflowWrap: 'anywhere',
 });
 

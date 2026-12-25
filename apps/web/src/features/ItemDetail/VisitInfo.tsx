@@ -1,10 +1,12 @@
+import type { ComponentProps } from 'react';
 import { sectionTitle } from '@/styles/common.css';
+import { DirectionsButton } from './DirectionsButton';
 import * as styles from './ItemDetail.css';
 
 type VisitInfoProps = {
   address: string | null;
-  // 좌표가 없으면 null이고 지도 링크를 보여주지 않는다.
-  mapUrl: string | null;
+  // 길찾기의 목적지
+  place: ComponentProps<typeof DirectionsButton>['place'];
   entries: { label: string; text: string }[];
   homepageUrl: string | null;
 };
@@ -12,31 +14,23 @@ type VisitInfoProps = {
 // 비어 있는 항목은 보여주지 않는다.
 export function VisitInfo({
   address,
-  mapUrl,
+  place,
   entries,
   homepageUrl,
 }: VisitInfoProps) {
-  if (!address && !mapUrl && entries.length === 0 && !homepageUrl) return null;
+  const hasAddress = Boolean(address) || place.latitude !== null;
+  if (!hasAddress && entries.length === 0 && !homepageUrl) return null;
 
   return (
     <section className={styles.section}>
       <h2 className={sectionTitle}>Visitor information</h2>
       <dl className={styles.info}>
-        {(address || mapUrl) && (
+        {hasAddress && (
           <div className={styles.infoRow}>
             <dt className={styles.infoLabel}>Address</dt>
             <dd className={styles.address}>
               {address}
-              {mapUrl && (
-                <a
-                  href={mapUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={styles.externalLink}
-                >
-                  Open in Naver Map (new tab)
-                </a>
-              )}
+              <DirectionsButton place={place} />
             </dd>
           </div>
         )}
