@@ -6,7 +6,7 @@ export class Comment extends Likes {
   @Field(() => Int)
   id: number;
 
-  @Field(() => String, { description: '쓴 회원의 이름. 성은 뺀다.' })
+  @Field(() => String, { description: '쓴 회원의 지금 이름' })
   authorName: string;
 
   @Field(() => Int, { description: '별점. 1부터 5까지' })

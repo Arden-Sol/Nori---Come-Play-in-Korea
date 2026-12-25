@@ -6,6 +6,8 @@ export class User {
   @Field(() => Int)
   id: number;
 
-  @Field(() => String, { description: '성을 뺀 이름' })
+  @Field(() => String, {
+    description: '처음에는 성을 뺀 Google의 이름. 회원이 고칠 수 있다.',
+  })
   name: string;
 }

@@ -79,7 +79,7 @@ describe('로그인', () => {
     expect((await Session.all())[0].tokenHash).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  test('다시 온 회원은 새로 만들지 않고 이름과 이메일을 맞춘다', async () => {
+  test('다시 온 회원은 새로 만들지 않고 이메일만 맞춘다', async () => {
     const first = await login(googleToken());
     const [before] = await User.all();
     const second = await login(
@@ -88,12 +88,12 @@ describe('로그인', () => {
 
     const users = await User.all();
     expect(users).toHaveLength(1);
-    expect(users[0]).toMatchObject({ email: 'new@example.com', name: 'Emily' });
+    expect(users[0]).toMatchObject({ email: 'new@example.com', name: 'Emma' });
     expect(users[0].createdAt).toEqual(before.createdAt);
     expect(users[0].updatedAt.getTime()).toBeGreaterThan(
       before.updatedAt.getTime(),
     );
-    expect(second.body.data.login.id).toBe(first.body.data.login.id);
+    expect(second.body.data.login).toEqual(first.body.data.login);
     expect(await Session.all()).toHaveLength(2);
   });
 

@@ -1,7 +1,8 @@
-import { Inject } from '@nestjs/common';
+import { Inject, UseGuards } from '@nestjs/common';
 import { Args, Context, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
+import { LoginGuard, LoginUser } from '#guards';
 import { parseArgs } from '../common/parse-args.js';
 import { User } from '../users/user.model.js';
 import { UsersService } from '../users/users.service.js';
@@ -13,7 +14,19 @@ import {
 } from './session-cookie.js';
 import { SessionService } from './session.service.js';
 
+const MAX_NAME_LENGTH = 30;
+
 const loginArgsSchema = z.object({ idToken: z.string().min(1) });
+
+const updateMyNameArgsSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MAX_NAME_LENGTH)
+    // DB의 글자 칸에 쓸 수 없는 문자라 넘기면 서버 오류가 난다.
+    .refine((name) => !name.includes('\0')),
+});
 
 @Resolver(() => User)
 export class AuthResolver {
@@ -56,5 +69,20 @@ export class AuthResolver {
     if (token) await this.sessionService.delete(token);
     clearSessionCookie(res);
     return true;
+  }
+
+  // LoginGuard에 필요한 AuthModule이 UsersModule을 쓰므로, users가 아니라 여기에 둔다.
+  @Mutation(() => User, { description: '로그인한 회원의 이름을 고친다.' })
+  @UseGuards(LoginGuard)
+  updateMyName(
+    @LoginUser() user: User,
+    @Args('name', {
+      type: () => String,
+      description: `앞뒤 공백을 빼고 1자부터 ${MAX_NAME_LENGTH}자까지`,
+    })
+    name: string,
+  ): Promise<User> {
+    const args = parseArgs(updateMyNameArgsSchema, { name });
+    return this.usersService.updateName(user.id, args.name);
   }
 }
