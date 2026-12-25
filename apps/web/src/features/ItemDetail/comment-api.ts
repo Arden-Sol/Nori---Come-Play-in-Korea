@@ -1,6 +1,7 @@
 import { graphql, useFragment as readFragment } from '@/gql';
 import type { CommentFieldsFragment } from '@/gql/graphql';
 import { graphqlClient } from '@/lib/graphql';
+import type { Likes } from '@/providers/LikesProvider';
 
 // 모두 브라우저에서 부른다. 누구의 댓글인지는 API가 로그인 쿠키로 정한다.
 
@@ -12,6 +13,8 @@ const CommentFields = graphql(`
     content
     createdAt
     isEdited
+    likeCount
+    isLiked
   }
 `);
 
@@ -59,6 +62,15 @@ const UpdateCommentMutation = graphql(`
 const DeleteCommentMutation = graphql(`
   mutation DeleteComment($id: Int!) {
     deleteComment(id: $id)
+  }
+`);
+
+const SetCommentLikeMutation = graphql(`
+  mutation SetCommentLike($commentId: Int!, $liked: Boolean!) {
+    setCommentLike(commentId: $commentId, liked: $liked) {
+      isLiked
+      likeCount
+    }
   }
 `);
 
@@ -115,4 +127,15 @@ export async function updateComment(
 
 export async function deleteComment(id: number): Promise<void> {
   await graphqlClient.request(DeleteCommentMutation, { id });
+}
+
+export async function setCommentLike(
+  commentId: number,
+  liked: boolean,
+): Promise<Likes> {
+  const data = await graphqlClient.request(SetCommentLikeMutation, {
+    commentId,
+    liked,
+  });
+  return data.setCommentLike;
 }

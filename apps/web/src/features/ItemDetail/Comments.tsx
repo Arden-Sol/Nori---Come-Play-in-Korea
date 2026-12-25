@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LoginButton } from '@/components/LoginStatus';
 import { errorCode } from '@/lib/graphql';
 import { useLogin } from '@/providers/LoginProvider';
@@ -38,9 +38,10 @@ export function Comments(props: CommentsProps) {
   const [attempt, setAttempt] = useState(0);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [message, setMessage] = useState('');
+  const top = useRef<HTMLElement>(null);
 
   return (
-    <section className={section}>
+    <section ref={top} className={section}>
       <h2 className={sectionTitle}>Comments</h2>
       <output className={styles.message}>{message}</output>
       {user === undefined ? (
@@ -54,6 +55,8 @@ export function Comments(props: CommentsProps) {
           onDraftChange={setDraft}
           onMessage={setMessage}
           onReload={() => setAttempt(attempt + 1)}
+          // 처음부터 다시 그리면 누른 버튼의 안내가 사라지므로, 맨 위의 로그인 안내를 보여준다.
+          onLikeExpire={() => top.current?.scrollIntoView()}
         />
       )}
     </section>
@@ -66,6 +69,7 @@ type CommentSectionProps = CommentsProps & {
   // 저장한 결과를 알린다.
   onMessage: (message: string) => void;
   onReload: () => void;
+  onLikeExpire: () => void;
 };
 
 function CommentSection({
@@ -75,6 +79,7 @@ function CommentSection({
   onDraftChange,
   onMessage,
   onReload,
+  onLikeExpire,
 }: CommentSectionProps) {
   const router = useRouter();
   const { user, isExpired, expireLogin } = useLogin();
@@ -230,7 +235,7 @@ function CommentSection({
     <>
       {renderTop()}
       {!mine && page.comments.length === 0 && <p>No comments yet.</p>}
-      <CommentList itemId={itemId} firstPage={page} />
+      <CommentList itemId={itemId} firstPage={page} onExpire={onLikeExpire} />
     </>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { LoginButton } from '@/components/LoginStatus';
+import { formatLikes } from '@/lib/format-likes';
 import { errorCode } from '@/lib/graphql';
 import { type Likes, useLike } from '@/providers/LikesProvider';
 import { useLogin } from '@/providers/LoginProvider';
@@ -21,6 +22,8 @@ export type LikeButtonProps = {
   name: string;
   // 하트만 보여줄지, 글과 수도 함께 보여줄지
   variant: 'icon' | 'count';
+  // 로그인이 풀린 것을 알게 되면 부른다.
+  onExpire?: () => void;
 };
 
 type Notice = 'signIn' | 'notFound' | 'error';
@@ -32,6 +35,7 @@ export function LikeButton({
   target,
   name,
   variant,
+  onExpire,
 }: LikeButtonProps) {
   const { user, isExpired, expireLogin } = useLogin();
   const { likes, toggle } = useLike(likeKey, initial, save);
@@ -56,7 +60,10 @@ export function LikeButton({
       const code = errorCode(error);
       if (code === 'UNAUTHENTICATED') {
         // 로그인을 확인하기 전에 누른 비회원에게는 풀렸다고 하지 않는다.
-        if (user) expireLogin();
+        if (user) {
+          expireLogin();
+          onExpire?.();
+        }
         setNotice('signIn');
       } else {
         setNotice(code === 'NOT_FOUND' ? 'notFound' : 'error');
@@ -81,7 +88,7 @@ export function LikeButton({
         aria-label={
           variant === 'icon'
             ? `Like ${name}`
-            : `Like ${name}, ${count} ${likes.likeCount === 1 ? 'like' : 'likes'}`
+            : `Like ${name}, ${formatLikes(likes.likeCount)}`
         }
         onClick={handleClick}
       >

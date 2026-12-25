@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { formatLikes } from '@/lib/format-likes';
+import { subText } from '@/styles/common.css';
 import type { Comment } from './comment-api';
 import { CommentCard } from './CommentCard';
 import * as styles from './Comments.css';
@@ -29,7 +31,10 @@ export function MyComment({ comment, onEdit, onDelete }: MyCommentProps) {
   return (
     <div className={styles.mine}>
       <h3 className={styles.subtitle}>Your comment</h3>
-      <CommentCard comment={comment} />
+      <CommentCard
+        comment={comment}
+        likes={<p className={subText}>{formatLikes(comment.likeCount)}</p>}
+      />
       {isAsking && <p>Delete this comment? You can’t undo this.</p>}
       {status === 'error' && (
         <p role="alert" className={styles.error}>

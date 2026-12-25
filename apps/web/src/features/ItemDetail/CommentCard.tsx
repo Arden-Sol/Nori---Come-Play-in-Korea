@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { subText } from '@/styles/common.css';
 import type { Comment } from './comment-api';
 import * as styles from './Comments.css';
@@ -12,7 +13,13 @@ const dateFormatter = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
 });
 
-export function CommentCard({ comment }: { comment: Comment }) {
+type CommentCardProps = {
+  comment: Comment;
+  // 날짜 아래에 두는 좋아요. 자신의 댓글이면 수만 있다.
+  likes: ReactNode;
+};
+
+export function CommentCard({ comment, likes }: CommentCardProps) {
   const { authorName, rating, content, createdAt, isEdited } = comment;
   return (
     <article className={styles.comment}>
@@ -31,6 +38,7 @@ export function CommentCard({ comment }: { comment: Comment }) {
         </time>
         {isEdited && ' · Edited'}
       </p>
+      {likes}
     </article>
   );
 }

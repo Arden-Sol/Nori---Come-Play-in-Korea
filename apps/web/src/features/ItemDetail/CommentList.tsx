@@ -3,11 +3,17 @@
 import { useState } from 'react';
 import { type CommentPage, findMoreComments } from './comment-api';
 import { CommentCard } from './CommentCard';
+import { CommentLikeButton } from './CommentLikeButton';
 import * as styles from './Comments.css';
 
-type CommentListProps = { itemId: number; firstPage: CommentPage };
+type CommentListProps = {
+  itemId: number;
+  firstPage: CommentPage;
+  // 좋아요를 누르다 로그인이 풀린 것을 알게 되면 부른다.
+  onExpire: () => void;
+};
 
-export function CommentList({ itemId, firstPage }: CommentListProps) {
+export function CommentList({ itemId, firstPage, onExpire }: CommentListProps) {
   const [{ comments, nextCursor }, setPage] = useState(firstPage);
   const [status, setStatus] = useState<'loading' | 'error'>();
 
@@ -30,7 +36,12 @@ export function CommentList({ itemId, firstPage }: CommentListProps) {
       <ul className={styles.list}>
         {comments.map((comment) => (
           <li key={comment.id} className={styles.item}>
-            <CommentCard comment={comment} />
+            <CommentCard
+              comment={comment}
+              likes={
+                <CommentLikeButton comment={comment} onExpire={onExpire} />
+              }
+            />
           </li>
         ))}
       </ul>
