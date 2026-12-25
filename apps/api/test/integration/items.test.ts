@@ -166,6 +166,8 @@ describe('아이템 목록과 상세', () => {
         homepageUrl: null,
         averageRating: null,
         commentCount: 0,
+        likeCount: 0,
+        isLiked: false,
       },
       expect.objectContaining({ id: 2, region: null, category: null }),
     ]);
@@ -268,6 +270,8 @@ describe('아이템 목록과 상세', () => {
       homepageUrl: 'https://example.com',
       averageRating: null,
       commentCount: 0,
+      likeCount: 0,
+      isLiked: false,
     });
   });
 

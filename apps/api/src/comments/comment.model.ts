@@ -1,7 +1,8 @@
 import { Field, GraphQLISODateTime, Int, ObjectType } from '@nestjs/graphql';
+import { Likes } from '../common/likes.model.js';
 
 @ObjectType()
-export class Comment {
+export class Comment extends Likes {
   @Field(() => Int)
   id: number;
 

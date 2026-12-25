@@ -2,7 +2,6 @@ import { Inject, UseGuards } from '@nestjs/common';
 import { Args, Context, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { Request } from 'express';
 import { LoginGuard, LoginUser } from '#guards';
-import { readSessionToken } from '../auth/session-cookie.js';
 import { SessionService } from '../auth/session.service.js';
 import { User } from '../users/user.model.js';
 import {
@@ -37,7 +36,7 @@ export class CommentsResolver {
     return this.commentsService.list(
       itemId,
       cursor,
-      await this.findUserId(req),
+      await this.sessionService.findUserId(req),
     );
   }
 
@@ -49,7 +48,10 @@ export class CommentsResolver {
     @Context('req') req: Request,
     @Args('itemId', { type: () => Int }) itemId: number,
   ): Promise<Comment | null> {
-    return this.commentsService.findMine(itemId, await this.findUserId(req));
+    return this.commentsService.findMine(
+      itemId,
+      await this.sessionService.findUserId(req),
+    );
   }
 
   @Mutation(() => Comment, {
@@ -82,11 +84,5 @@ export class CommentsResolver {
     @Args('id', { type: () => Int }) id: number,
   ): Promise<number> {
     return this.commentsService.delete(user.id, id);
-  }
-
-  // 비회원도 볼 수 있는 쿼리라 LoginGuard를 쓰지 않는다.
-  private async findUserId(req: Request): Promise<number | undefined> {
-    const user = await this.sessionService.findUser(readSessionToken(req));
-    return user?.id;
   }
 }

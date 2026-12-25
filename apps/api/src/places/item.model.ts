@@ -5,6 +5,7 @@ import {
   ObjectType,
   registerEnumType,
 } from '@nestjs/graphql';
+import { Likes } from '../common/likes.model.js';
 import { FestivalStatus } from './festival-status.js';
 
 export enum ItemType {
@@ -25,7 +26,7 @@ export class VisitInfoEntry {
 }
 
 @ObjectType()
-export class Item {
+export class Item extends Likes {
   @Field(() => Int, { description: 'TourAPI 콘텐츠 ID' })
   id: number;
 

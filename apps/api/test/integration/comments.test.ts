@@ -19,7 +19,7 @@ const UNTRANSLATED = 7;
 const MISSING = 99;
 
 const FIELDS =
-  'id authorName rating content createdAt updatedAt isEdited' as const;
+  'id authorName rating content createdAt updatedAt isEdited likeCount isLiked' as const;
 const CREATE = `mutation ($itemId: Int!, $rating: Int!, $content: String!) {
   createComment(itemId: $itemId, rating: $rating, content: $content) { ${FIELDS} }
 }`;
@@ -140,6 +140,8 @@ describe('댓글', () => {
         createdAt,
         updatedAt: createdAt,
         isEdited: false,
+        likeCount: 0,
+        isLiked: false,
       });
     });
 

@@ -28,7 +28,7 @@ export class CommentsService {
   ): Promise<CommentPage> {
     await this.itemsService.getItem(itemId);
 
-    let comments = selectComment().where({ placeId: itemId });
+    let comments = selectComment(userId).where({ placeId: itemId });
     if (userId !== undefined) {
       comments = comments.where((comment) => comment.userId.neq(userId));
     }
@@ -50,7 +50,7 @@ export class CommentsService {
   async findMine(itemId: number, userId?: number): Promise<Comment | null> {
     await this.itemsService.getItem(itemId);
     if (userId === undefined) return null;
-    const row = await selectComment()
+    const row = await selectComment(userId)
       .where({ placeId: itemId, userId })
       .first();
     return row && toComment(row);
@@ -69,7 +69,7 @@ export class CommentsService {
         details: { itemId: ['아직 시작하지 않은 축제입니다.'] },
       });
     }
-    const row = await selectComment().create({
+    const row = await selectComment(userId).create({
       userId,
       placeId: itemId,
       rating,
@@ -83,7 +83,7 @@ export class CommentsService {
     { id, rating, content }: UpdateCommentArgs,
   ): Promise<Comment> {
     await checkAuthor(id, userId);
-    const row = await selectComment()
+    const row = await selectComment(userId)
       .where({ id })
       .update({ rating, content, editedAt: new Date() });
     // 확인한 뒤에 다른 화면에서 지웠을 수 있다.
@@ -102,14 +102,23 @@ type CommentRow = NonNullable<
   Awaited<ReturnType<ReturnType<typeof selectComment>['first']>>
 >;
 
-function selectComment() {
+// userId는 isLiked를 정하는 데 쓴다. 비회원이면 넣지 않는다.
+function selectComment(userId?: number) {
   return db.orm.public.Comment.select(
     'id',
     'rating',
     'content',
     'createdAt',
     'editedAt',
-  ).include('user', (user) => user.select('name'));
+  )
+    .include('user', (user) => user.select('name'))
+    .include('likes', (likes) =>
+      likes.combine({
+        likeCount: likes.count(),
+        // 회원 번호는 1부터라, 비회원을 0으로 찾으면 세는 것이 없다.
+        myLikeCount: likes.where({ userId: userId ?? 0 }).count(),
+      }),
+    );
 }
 
 async function checkAuthor(id: number, userId: number): Promise<void> {
@@ -120,12 +129,14 @@ async function checkAuthor(id: number, userId: number): Promise<void> {
   if (comment.userId !== userId) throw new AppError('FORBIDDEN');
 }
 
-function toComment({ user, editedAt, ...row }: CommentRow): Comment {
+function toComment({ user, likes, editedAt, ...row }: CommentRow): Comment {
   return {
     ...row,
     // 회원을 지우면 댓글도 지워지므로 회원은 항상 있다.
     authorName: user!.name,
     updatedAt: editedAt ?? row.createdAt,
     isEdited: editedAt !== null,
+    likeCount: likes.likeCount,
+    isLiked: likes.myLikeCount > 0,
   };
 }

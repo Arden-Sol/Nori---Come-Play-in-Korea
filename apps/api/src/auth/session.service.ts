@@ -1,7 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import type { Request } from 'express';
 import { db } from '#prisma/db.js';
 import type { User } from '../users/user.model.js';
+import { readSessionToken } from './session-cookie.js';
 
 const SESSION_DAYS = 7;
 
@@ -30,6 +32,12 @@ export class SessionService {
       .include('user', (user) => user.select('id', 'name'))
       .first();
     return session?.user ?? null;
+  }
+
+  // 비회원도 쓸 수 있어 LoginGuard를 붙이지 않는 쿼리에서 회원을 확인한다.
+  async findUserId(req: Request): Promise<number | undefined> {
+    const user = await this.findUser(readSessionToken(req));
+    return user?.id;
   }
 
   async delete(token: string): Promise<void> {

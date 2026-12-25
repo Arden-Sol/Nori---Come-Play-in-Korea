@@ -20,7 +20,12 @@ const LANGUAGE = 'en';
 
 @Injectable()
 export class ItemsService {
-  listFestivals(args: FestivalsArgs, today = koreanDate()): Promise<ItemPage> {
+  // userId는 isLiked를 정하는 데 쓴다. 비회원이면 넣지 않는다.
+  listFestivals(
+    args: FestivalsArgs,
+    today = koreanDate(),
+    userId?: number,
+  ): Promise<ItemPage> {
     const { search, region, status, from, to, sort } = args;
     let festivals = whereStatus(
       visibleItems([ItemType.FESTIVAL], search),
@@ -31,12 +36,18 @@ export class ItemsService {
     // 기간이 하루라도 겹치면 된다.
     if (from) festivals = festivals.where((place) => place.endDate.gte(from));
     if (to) festivals = festivals.where((place) => place.startDate.lte(to));
-    return findPage(sortFestivals(festivals, sort, status, today), args, today);
+    return findPage(
+      sortFestivals(festivals, sort, status, today),
+      args,
+      today,
+      userId,
+    );
   }
 
   listAttractions(
     args: AttractionsArgs,
     today = koreanDate(),
+    userId?: number,
   ): Promise<ItemPage> {
     const { search, region, category, sort } = args;
     let attractions = visibleItems([ItemType.ATTRACTION], search);
@@ -49,13 +60,18 @@ export class ItemsService {
             (place) => place.sourceModifiedAt.desc(),
             (place) => place.id.asc(),
           ]);
-    return findPage(sorted, args, today);
+    return findPage(sorted, args, today, userId);
   }
 
   // 끝난 축제도 주소로 열 수 있다.
-  async getItem(id: number, today = koreanDate()): Promise<Item> {
+  async getItem(
+    id: number,
+    today = koreanDate(),
+    userId?: number,
+  ): Promise<Item> {
     const row = await selectItem(
       visibleItems([ItemType.FESTIVAL, ItemType.ATTRACTION]).where({ id }),
+      userId,
     ).first();
     if (!row) throw new AppError('NOT_FOUND');
     return toItem(row, today);
@@ -165,7 +181,7 @@ function sortByName(places: Places) {
   ]);
 }
 
-function selectItem(places: Places) {
+function selectItem(places: Places, userId?: number) {
   return places
     .select(
       'id',
@@ -193,6 +209,13 @@ function selectItem(places: Places) {
         averageRating: comments.avg('rating'),
         commentCount: comments.count(),
       }),
+    )
+    .include('likes', (likes) =>
+      likes.combine({
+        likeCount: likes.count(),
+        // 회원 번호는 1부터라, 비회원을 0으로 찾으면 세는 것이 없다.
+        myLikeCount: likes.where({ userId: userId ?? 0 }).count(),
+      }),
     );
 }
 
@@ -200,9 +223,13 @@ async function findPage(
   places: Places,
   { page, pageSize }: PageArgs,
   today: string,
+  userId?: number,
 ): Promise<ItemPage> {
   const [rows, { totalCount }] = await Promise.all([
-    selectItem(places.limit(pageSize).offset((page - 1) * pageSize)).all(),
+    selectItem(
+      places.limit(pageSize).offset((page - 1) * pageSize),
+      userId,
+    ).all(),
     places.aggregate((aggregate) => ({ totalCount: aggregate.count() })),
   ]);
   return {
@@ -247,5 +274,7 @@ function toItem(row: ItemRow, today: string): Item {
     homepageUrl,
     averageRating: row.comments.averageRating,
     commentCount: row.comments.commentCount,
+    likeCount: row.likes.likeCount,
+    isLiked: row.likes.myLikeCount > 0,
   };
 }
