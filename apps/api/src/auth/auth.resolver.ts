@@ -85,4 +85,18 @@ export class AuthResolver {
     const args = parseArgs(updateMyNameArgsSchema, { name });
     return this.usersService.updateName(user.id, args.name);
   }
+
+  @Mutation(() => String, {
+    description:
+      '로그인한 회원을 탈퇴시키고 모든 기기에서 로그아웃한다. Google과의 연결을 끊는 데 쓸 Google 계정 식별값을 돌려준다.',
+  })
+  @UseGuards(LoginGuard)
+  async deleteMyAccount(
+    @LoginUser() user: User,
+    @Context('res') res: Response,
+  ): Promise<string> {
+    const { googleSub } = await this.usersService.delete(user.id);
+    clearSessionCookie(res);
+    return googleSub;
+  }
 }
